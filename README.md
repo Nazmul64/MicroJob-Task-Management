@@ -1,17 +1,21 @@
-# task_platform_app
+# Task Management (MicroJob Flutter App)
 
-A new Flutter project.
+Flutter mobile app for the MicroJob Task Management platform. It uses the same Laravel REST API as the website.
 
-## Getting Started
+Backend repository: https://github.com/Nazmul64/taskmanagement
 
-This project is a starting point for a Flutter application.
+## Features
+- Login / Registration (196 countries, Bangladesh default, referral code)
+- Subscription packages (multiple active packages, wallet purchase, payment proof upload)
+- Daily tasks with 12-hour cooldown timer, screenshot evidence, timer & ad-click tasks
+- Wallet: deposit, withdraw, statement
+- Multi-level referral tree with profile pictures
+- Client mode (post jobs), Leaderboard, Notifications
+- Custom center toast notifications
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Setup
+```bash
+flutter pub get
+# set your API base URL in lib/core/api_config.dart
+flutter run
+```
