@@ -46,11 +46,11 @@ class ApiClient {
     return headers;
   }
 
-  static Future<Map<String, dynamic>> get(String path) async {
+  static Future<Map<String, dynamic>> get(String path, {bool withAuth = true}) async {
     final baseUrl = await ApiConfig.getBaseUrl();
     final response = await http.get(
       Uri.parse('$baseUrl$path'),
-      headers: await _headers(),
+      headers: await _headers(withAuth: withAuth),
     );
     return _decode(response);
   }
@@ -74,6 +74,7 @@ class ApiClient {
     Map<String, String>? fields,
     List<File>? files,
     String fileFieldName = 'evidences[]',
+    Map<String, File>? extraFiles,
   }) async {
     final baseUrl = await ApiConfig.getBaseUrl();
     final token = await getToken();
@@ -90,6 +91,12 @@ class ApiClient {
     if (files != null) {
       for (final file in files) {
         request.files.add(await http.MultipartFile.fromPath(fileFieldName, file.path));
+      }
+    }
+
+    if (extraFiles != null) {
+      for (final entry in extraFiles.entries) {
+        request.files.add(await http.MultipartFile.fromPath(entry.key, entry.value.path));
       }
     }
 

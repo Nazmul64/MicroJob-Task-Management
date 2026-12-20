@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -5,9 +6,12 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../core/api_client.dart';
 import '../providers/auth_provider.dart';
+import 'kyc_screen.dart';
+import 'support_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  final VoidCallback? onOpenWallet;
+  const DashboardScreen({super.key, this.onOpenWallet});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -15,6 +19,10 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   Map<String, dynamic>? _data;
+  List<dynamic> _sliders = [];
+  final PageController _sliderCtrl = PageController();
+  Timer? _sliderTimer;
+  int _sliderPage = 0;
   bool _loading = true;
   String? _error;
 
@@ -24,14 +32,44 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _sliderTimer?.cancel();
+    _sliderCtrl.dispose();
+    super.dispose();
+  }
+
+  void _startAutoSlide() {
+    _sliderTimer?.cancel();
+    if (_sliders.length <= 1) return;
+    _sliderTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_sliderCtrl.hasClients) return;
+      _sliderPage = (_sliderPage + 1) % _sliders.length;
+      _sliderCtrl.animateToPage(
+        _sliderPage,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+      );
+      if (mounted) setState(() {});
+    });
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final res = await ApiClient.get('/dashboard');
-      setState(() => _data = res);
+      final results = await Future.wait([
+        ApiClient.get('/dashboard'),
+        ApiClient.get('/sliders', withAuth: false).catchError((_) => <String, dynamic>{'sliders': []}),
+      ]);
+      setState(() {
+        _data = results[0];
+        _sliders = (results[1]['sliders'] as List?) ?? [];
+        _sliderPage = 0;
+      });
+      _startAutoSlide();
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
@@ -99,9 +137,65 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // Clean Image-Only Slider (Zero Text Overlay)
+          if (_sliders.isNotEmpty) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                height: 155,
+                child: Stack(
+                  children: [
+                    PageView.builder(
+                      controller: _sliderCtrl,
+                      itemCount: _sliders.length,
+                      onPageChanged: (i) => setState(() => _sliderPage = i),
+                      itemBuilder: (_, i) {
+                        final sl = _sliders[i] as Map<String, dynamic>;
+                        final url = sl['image_url']?.toString() ?? '';
+                        return Container(
+                          color: const Color(0xFF0F172A),
+                          alignment: Alignment.center,
+                          child: Image.network(
+                            url,
+                            fit: BoxFit.contain,
+                            width: double.infinity,
+                            errorBuilder: (_, __, ___) => Container(color: const Color(0xFF0F172A)),
+                          ),
+                        );
+                      },
+                    ),
+                    if (_sliders.length > 1)
+                      Positioned(
+                        bottom: 8,
+                        left: 0,
+                        right: 0,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(_sliders.length, (idx) {
+                            final active = idx == _sliderPage;
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 250),
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              height: 6,
+                              width: active ? 20 : 6,
+                              decoration: BoxDecoration(
+                                color: active ? const Color(0xFF10B981) : Colors.white70,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                            );
+                          }),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+
           // User Greeting + Subscription / Free Trial Banner
           Card(
-            color: hasSub ? Colors.indigo.shade700 : Colors.blue.shade700,
+            color: hasSub ? const Color(0xFF0F172A) : const Color(0xFF065F46),
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -144,11 +238,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Hello, ${d['user_name'] ?? 'User'}',
-                              style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    'Hello, ${d['user_name'] ?? 'User'}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                                if (d['kyc_verified'] == true) ...[
+                                  const SizedBox(width: 6),
+                                  const Icon(Icons.verified, color: Colors.lightBlueAccent, size: 22),
+                                ],
+                              ],
                             ),
-                            const Text('Tap photo to change profile picture', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                            Text(
+                              'Currency: ${d['currency'] ?? 'BDT'} • Tap photo to change picture',
+                              style: const TextStyle(color: Colors.white70, fontSize: 11),
+                            ),
                           ],
                         ),
                       ),
@@ -192,6 +300,42 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 14),
 
+          // Prominent Deposit, Withdraw & Support Quick Actions
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF059669),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  onPressed: widget.onOpenWallet,
+                  icon: const Icon(Icons.add_circle_outline, size: 18),
+                  label: const Text('Deposit', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF0F172A),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  onPressed: widget.onOpenWallet,
+                  icon: const Icon(Icons.payments_outlined, size: 18),
+                  label: const Text('Withdraw', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                tooltip: 'Live Support & Telegram',
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen())),
+                icon: const Icon(Icons.support_agent),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
           // Today's Task Slots
           Card(
             child: ListTile(
@@ -206,6 +350,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 12),
 
+          // KYC Blue Tick Status Banner
+          if (d['kyc_verified'] != true)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Card(
+                color: Colors.lightBlue.shade50,
+                child: ListTile(
+                  leading: Icon(
+                    d['kyc_status'] == 'pending' ? Icons.hourglass_top : Icons.verified_user_outlined,
+                    color: Colors.blue.shade700,
+                  ),
+                  title: Text(
+                    d['kyc_status'] == 'pending' ? 'KYC Pending Admin Review' : 'Verify KYC for Blue Tick Badge',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  subtitle: const Text('NID (Front/Back), Driving License, Passport or Student Birth Certificate', style: TextStyle(fontSize: 11)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => const KycScreen()));
+                    _load();
+                  },
+                ),
+              ),
+            ),
+
           // KPI Grid
           GridView.count(
             crossAxisCount: 2,
@@ -215,9 +384,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
             crossAxisSpacing: 10,
             childAspectRatio: 1.55,
             children: [
-              _kpiCard('Available Wallet', '৳${(d['available_wallet_balance'] ?? 0).toStringAsFixed(2)}', Colors.green),
-              _kpiCard("Today's Approved", '৳${(d['today_approved_earnings'] ?? 0).toStringAsFixed(2)}', Colors.teal),
-              _kpiCard('Pending Earnings', '৳${(d['pending_earnings'] ?? 0).toStringAsFixed(2)}', Colors.orange),
+              _kpiCard(
+                'Available Wallet (${d['currency'] ?? 'BDT'})',
+                d['available_wallet_balance_formatted']?.toString() ?? '৳${(d['available_wallet_balance'] ?? 0).toStringAsFixed(2)}',
+                Colors.green,
+              ),
+              _kpiCard(
+                "Today's Approved",
+                d['today_approved_earnings_formatted']?.toString() ?? '৳${(d['today_approved_earnings'] ?? 0).toStringAsFixed(2)}',
+                Colors.teal,
+              ),
+              _kpiCard(
+                'Pending Earnings',
+                d['pending_earnings_formatted']?.toString() ?? '৳${(d['pending_earnings'] ?? 0).toStringAsFixed(2)}',
+                Colors.orange,
+              ),
               _kpiCard('Completed Tasks', '${d['completed_tasks'] ?? 0}', Colors.indigo),
               _kpiCard('Pending Reviews', '${d['pending_reviews'] ?? 0}', Colors.amber.shade800),
               _kpiCard('Approved Tasks', '${d['approved_tasks'] ?? 0}', Colors.green.shade700),

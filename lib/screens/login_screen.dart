@@ -42,7 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
         content: TextField(
           controller: ctrl,
           decoration: const InputDecoration(
-            labelText: 'Base URL (e.g. http://10.0.2.2:8000/api)',
+            labelText: 'Base URL (e.g. https://nexplayuk.com/api)',
             border: OutlineInputBorder(),
           ),
         ),

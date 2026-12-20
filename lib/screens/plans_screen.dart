@@ -292,12 +292,15 @@ class _PlansScreenState extends State<PlansScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (imageUrl != null && imageUrl.isNotEmpty)
-                  Image.network(
-                    imageUrl,
+                  Container(
                     width: double.infinity,
-                    height: 150,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    color: const Color(0xFFF8FAFC),
+                    child: Image.network(
+                      imageUrl,
+                      width: double.infinity,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
                   ),
                 Padding(
                   padding: const EdgeInsets.all(16),

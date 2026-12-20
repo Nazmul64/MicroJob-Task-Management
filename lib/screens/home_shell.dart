@@ -3,11 +3,13 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import 'client_jobs_screen.dart';
 import 'dashboard_screen.dart';
+import 'kyc_screen.dart';
 import 'leaderboard_screen.dart';
 import 'notifications_screen.dart';
 import 'plans_screen.dart';
 import 'referral_screen.dart';
 import 'submissions_screen.dart';
+import 'support_screen.dart';
 import 'tasks_screen.dart';
 import 'wallet_screen.dart';
 
@@ -34,7 +36,7 @@ class _HomeShellState extends State<HomeShell> {
     final auth = context.watch<AuthProvider>();
     final logoUrl = auth.appLogoUrl;
     final pages = [
-      const DashboardScreen(),
+      DashboardScreen(onOpenWallet: () => setState(() => _index = 4)),
       const TasksScreen(),
       const SubmissionsScreen(),
       const PlansScreen(),
@@ -55,6 +57,17 @@ class _HomeShellState extends State<HomeShell> {
                 overflow: TextOverflow.ellipsis,
               ),
         actions: [
+          IconButton(
+            icon: Icon(
+              auth.isKycVerified ? Icons.verified : Icons.verified_user_outlined,
+              color: auth.isKycVerified ? Colors.blue : null,
+            ),
+            tooltip: 'KYC & Blue Tick',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const KycScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.work_outline),
             tooltip: 'Client Mode (Post Job)',
@@ -77,6 +90,14 @@ class _HomeShellState extends State<HomeShell> {
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const ReferralScreen()),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.support_agent),
+            tooltip: 'Support & Live Chat',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SupportScreen()),
             ),
           ),
           IconButton(

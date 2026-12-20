@@ -1,7 +1,10 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/api_client.dart';
+import '../core/app_toast.dart';
 
 class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
@@ -33,9 +36,7 @@ class _WalletScreenState extends State<WalletScreen> {
   Future<void> _openDepositModal(List<dynamic> methods) async {
     final depositMethods = methods.where((m) => (m as Map)['supports_deposit'] == true).toList();
     if (depositMethods.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No active deposit payment methods configured by Admin.')),
-      );
+      AppToast.show(context, type: AppToastType.warning, title: 'Unavailable', message: 'No active deposit payment methods configured by Admin.');
       return;
     }
 
@@ -59,6 +60,12 @@ class _WalletScreenState extends State<WalletScreen> {
         child: StatefulBuilder(
           builder: (ctx, setModalState) {
             final method = depositMethods.cast<Map<String, dynamic>>().firstWhere((m) => m['id'] == selectedId);
+            final curr = (method['currency']?.toString() ?? 'BDT').toUpperCase();
+            final isUsdt = curr == 'USDT';
+            final account = method['account_number']?.toString() ?? '';
+            final payLink = method['payment_link']?.toString() ?? '';
+            final inst = method['instructions']?.toString() ?? '';
+
             return SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -68,25 +75,75 @@ class _WalletScreenState extends State<WalletScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
                     initialValue: selectedId,
-                    decoration: const InputDecoration(labelText: 'Payment Method', border: OutlineInputBorder()),
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Payment Method (bKash / Binance / TRC20)', border: OutlineInputBorder()),
                     items: depositMethods.map((raw) {
                       final m = raw as Map<String, dynamic>;
-                      return DropdownMenuItem<int>(value: m['id'] as int, child: Text(m['name'].toString()));
+                      final mc = (m['currency'] ?? 'BDT').toString();
+                      final imgUrl = m['image_url']?.toString() ?? '';
+                      return DropdownMenuItem<int>(
+                        value: m['id'] as int,
+                        child: Row(
+                          children: [
+                            if (imgUrl.isNotEmpty) ...[
+                              Image.network(imgUrl, width: 22, height: 22, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                              const SizedBox(width: 8),
+                            ],
+                            Flexible(child: Text('${m['name']} [$mc]', overflow: TextOverflow.ellipsis)),
+                          ],
+                        ),
+                      );
                     }).toList(),
                     onChanged: (v) => setModalState(() => selectedId = v ?? selectedId),
                   ),
-                  if ((method['account_number'] as String?)?.isNotEmpty == true) ...[
+                  if (account.isNotEmpty || payLink.isNotEmpty || inst.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: Colors.indigo.shade50, borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.indigo.shade50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.indigo.shade100),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Send To: ${method['account_number']} ${method['account_type'] != null ? '(${method['account_type']})' : ''}',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          if ((method['instructions'] as String?)?.isNotEmpty == true)
-                            Text(method['instructions'].toString(), style: const TextStyle(fontSize: 12)),
+                          if (account.isNotEmpty)
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${isUsdt ? 'Binance ID / TRC20:' : 'Send To:'} $account',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                  ),
+                                ),
+                                IconButton(
+                                  visualDensity: VisualDensity.compact,
+                                  icon: const Icon(Icons.copy, size: 18),
+                                  onPressed: () {
+                                    Clipboard.setData(ClipboardData(text: account));
+                                    AppToast.show(context, type: AppToastType.success, title: 'Copied!', message: 'Payment ID/Address copied.');
+                                  },
+                                ),
+                              ],
+                            ),
+                          if (payLink.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            FilledButton.tonalIcon(
+                              onPressed: () async {
+                                final uri = Uri.tryParse(payLink);
+                                if (uri != null) {
+                                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                }
+                              },
+                              icon: const Icon(Icons.open_in_new, size: 16),
+                              label: const Text('Open Binance / Payment Link'),
+                            ),
+                          ],
+                          if (inst.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(inst, style: const TextStyle(fontSize: 12)),
+                          ],
                         ],
                       ),
                     ),
@@ -94,18 +151,24 @@ class _WalletScreenState extends State<WalletScreen> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: amountCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Amount (BDT)', border: OutlineInputBorder()),
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: isUsdt ? 'Amount (USDT \$)' : 'Amount (BDT ৳)',
+                      border: const OutlineInputBorder(),
+                    ),
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: senderCtrl,
-                    decoration: const InputDecoration(labelText: 'Your Sender Number', border: OutlineInputBorder()),
+                    decoration: InputDecoration(
+                      labelText: isUsdt ? 'Your Binance ID / Sender Wallet' : 'Your Sender Number',
+                      border: const OutlineInputBorder(),
+                    ),
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: trxCtrl,
-                    decoration: const InputDecoration(labelText: 'Transaction ID (TrxID)', border: OutlineInputBorder()),
+                    decoration: const InputDecoration(labelText: 'Transaction ID / TxID', border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
@@ -136,16 +199,12 @@ class _WalletScreenState extends State<WalletScreen> {
                               );
                               if (ctx.mounted) Navigator.pop(ctx);
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(res['message']?.toString() ?? 'Deposit submitted!'), backgroundColor: Colors.green.shade700),
-                                );
+                                AppToast.show(context, type: AppToastType.success, title: 'Deposit Submitted', message: res['message']?.toString() ?? 'Deposit submitted!');
                                 _load();
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(e.toString()), backgroundColor: Colors.red.shade700),
-                                );
+                                AppToast.show(context, type: AppToastType.error, title: 'Deposit Error', message: e.toString());
                               }
                             } finally {
                               if (ctx.mounted) setModalState(() => submitting = false);
@@ -165,9 +224,7 @@ class _WalletScreenState extends State<WalletScreen> {
   Future<void> _openWithdrawModal(List<dynamic> methods) async {
     final withdrawMethods = methods.where((m) => (m as Map)['supports_withdrawal'] == true).toList();
     if (withdrawMethods.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No active withdrawal methods configured by Admin.')),
-      );
+      AppToast.show(context, type: AppToastType.warning, title: 'Unavailable', message: 'No active withdrawal methods configured by Admin.');
       return;
     }
 
@@ -189,6 +246,10 @@ class _WalletScreenState extends State<WalletScreen> {
         child: StatefulBuilder(
           builder: (ctx, setModalState) {
             final method = withdrawMethods.cast<Map<String, dynamic>>().firstWhere((m) => m['id'] == selectedId);
+            final curr = (method['currency']?.toString() ?? 'BDT').toUpperCase();
+            final isUsdt = curr == 'USDT';
+            final sym = isUsdt ? '\$' : '৳';
+            final suffix = isUsdt ? ' USDT' : '';
             final pct = ((method['withdrawal_commission_percent'] as num?) ?? 0).toDouble();
             final amt = double.tryParse(amountCtrl.text.trim()) ?? 0;
             final fee = (amt * pct) / 100;
@@ -203,12 +264,23 @@ class _WalletScreenState extends State<WalletScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
                     initialValue: selectedId,
-                    decoration: const InputDecoration(labelText: 'Withdrawal Method', border: OutlineInputBorder()),
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Withdrawal Method (bKash / Binance / TRC20)', border: OutlineInputBorder()),
                     items: withdrawMethods.map((raw) {
                       final m = raw as Map<String, dynamic>;
+                      final mc = (m['currency'] ?? 'BDT').toString();
+                      final imgUrl = m['image_url']?.toString() ?? '';
                       return DropdownMenuItem<int>(
                         value: m['id'] as int,
-                        child: Text('${m['name']} (${m['withdrawal_commission_percent']}% Fee)'),
+                        child: Row(
+                          children: [
+                            if (imgUrl.isNotEmpty) ...[
+                              Image.network(imgUrl, width: 22, height: 22, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                              const SizedBox(width: 8),
+                            ],
+                            Flexible(child: Text('${m['name']} [$mc] (${m['withdrawal_commission_percent']}% Fee)', overflow: TextOverflow.ellipsis)),
+                          ],
+                        ),
                       );
                     }).toList(),
                     onChanged: (v) => setModalState(() => selectedId = v ?? selectedId),
@@ -216,14 +288,20 @@ class _WalletScreenState extends State<WalletScreen> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: amountCtrl,
-                    keyboardType: TextInputType.number,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     onChanged: (_) => setModalState(() {}),
-                    decoration: const InputDecoration(labelText: 'Withdraw Amount (BDT)', border: OutlineInputBorder()),
+                    decoration: InputDecoration(
+                      labelText: isUsdt ? 'Withdraw Amount (USDT \$)' : 'Withdraw Amount (BDT ৳)',
+                      border: const OutlineInputBorder(),
+                    ),
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: accountCtrl,
-                    decoration: const InputDecoration(labelText: 'Your Receiving Account / Number', border: OutlineInputBorder()),
+                    decoration: InputDecoration(
+                      labelText: isUsdt ? 'Your Binance ID / TRC20 Wallet Address' : 'Your Receiving Account / Number',
+                      border: const OutlineInputBorder(),
+                    ),
                   ),
                   const SizedBox(height: 10),
                   Container(
@@ -235,7 +313,7 @@ class _WalletScreenState extends State<WalletScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text('Commission (${pct.toStringAsFixed(1)}%)'),
-                            Text('-৳${fee.toStringAsFixed(2)}', style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold)),
+                            Text('-$sym${fee.toStringAsFixed(2)}$suffix', style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold)),
                           ],
                         ),
                         const Divider(),
@@ -243,7 +321,7 @@ class _WalletScreenState extends State<WalletScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('You Receive (Net)', style: TextStyle(fontWeight: FontWeight.bold)),
-                            Text('৳${net.toStringAsFixed(2)}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 16)),
+                            Text('$sym${net.toStringAsFixed(2)}$suffix', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 16)),
                           ],
                         ),
                       ],
@@ -263,16 +341,12 @@ class _WalletScreenState extends State<WalletScreen> {
                               });
                               if (ctx.mounted) Navigator.pop(ctx);
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(res['message']?.toString() ?? 'Withdrawal submitted!'), backgroundColor: Colors.green.shade700),
-                                );
+                                AppToast.show(context, type: AppToastType.success, title: 'Withdrawal Requested', message: res['message']?.toString() ?? 'Submitted!');
                                 _load();
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(e.toString()), backgroundColor: Colors.red.shade700),
-                                );
+                                AppToast.show(context, type: AppToastType.error, title: 'Withdrawal Error', message: e.toString());
                               }
                             } finally {
                               if (ctx.mounted) setModalState(() => submitting = false);
@@ -293,6 +367,7 @@ class _WalletScreenState extends State<WalletScreen> {
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     final d = _data ?? {};
+    final curr = d['currency']?.toString() ?? 'BDT';
     final txs = (d['transactions'] as List?) ?? [];
     final deposits = (d['deposits'] as List?) ?? [];
     final withdrawals = (d['withdrawals'] as List?) ?? [];
@@ -326,15 +401,15 @@ class _WalletScreenState extends State<WalletScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Available Wallet Balance', style: TextStyle(color: Colors.white70)),
+                  Text('Available Wallet Balance ($curr)', style: const TextStyle(color: Colors.white70)),
                   const SizedBox(height: 6),
                   Text(
-                    '৳${((d['available_balance'] as num?) ?? 0).toStringAsFixed(2)}',
+                    d['available_balance_formatted']?.toString() ?? '৳${((d['available_balance'] as num?) ?? 0).toStringAsFixed(2)}',
                     style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Pending Earnings: ৳${((d['pending_earnings'] as num?) ?? 0).toStringAsFixed(2)} • Min Withdrawal: ৳${((d['min_withdrawal_eligibility'] as num?) ?? 0).toStringAsFixed(2)}',
+                    'Pending: ${d['pending_earnings_formatted'] ?? '৳0.00'} • Min Withdraw: ${d['min_withdrawal_formatted'] ?? '৳0.00'}',
                     style: const TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                   const SizedBox(height: 14),
@@ -345,7 +420,7 @@ class _WalletScreenState extends State<WalletScreen> {
                           style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.green.shade800),
                           onPressed: () => _openDepositModal(methods),
                           icon: const Icon(Icons.add_circle_outline),
-                          label: const Text('Add Money'),
+                          label: const Text('Deposit', style: TextStyle(fontWeight: FontWeight.bold)),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -355,9 +430,29 @@ class _WalletScreenState extends State<WalletScreen> {
                             foregroundColor: Colors.white,
                             side: const BorderSide(color: Colors.white70),
                           ),
-                          onPressed: canWithdraw ? () => _openWithdrawModal(methods) : null,
+                          onPressed: () {
+                            if (!hasSub) {
+                              AppToast.show(
+                                context,
+                                type: AppToastType.warning,
+                                title: 'Withdrawal Locked',
+                                message: 'Purchase a subscription package first to withdraw your free trial earnings.',
+                              );
+                              return;
+                            }
+                            if (!canWithdraw) {
+                              AppToast.show(
+                                context,
+                                type: AppToastType.warning,
+                                title: 'Minimum Balance Required',
+                                message: 'Minimum withdrawal for your package is ${d['min_withdrawal_formatted'] ?? '৳0.00'}.',
+                              );
+                              return;
+                            }
+                            _openWithdrawModal(methods);
+                          },
                           icon: const Icon(Icons.payments_outlined),
-                          label: const Text('Withdraw'),
+                          label: const Text('Withdraw', style: TextStyle(fontWeight: FontWeight.bold)),
                         ),
                       ),
                     ],
@@ -372,9 +467,10 @@ class _WalletScreenState extends State<WalletScreen> {
             const SizedBox(height: 6),
             ...deposits.take(10).map((raw) {
               final dep = raw as Map<String, dynamic>;
+              final isUsdt = dep['currency']?.toString() == 'USDT';
               return Card(
                 child: ListTile(
-                  title: Text('${dep['payment_method_name']} • ৳${dep['amount']}'),
+                  title: Text('${dep['payment_method_name']} • ${isUsdt ? '\$${dep['input_amount']} USDT' : '৳${dep['amount']}'}'),
                   subtitle: Text('${dep['deposit_code']} • TrxID: ${dep['transaction_id']}'),
                   trailing: Chip(label: Text(dep['status'].toString().toUpperCase(), style: const TextStyle(fontSize: 11))),
                 ),
@@ -387,10 +483,13 @@ class _WalletScreenState extends State<WalletScreen> {
             const SizedBox(height: 6),
             ...withdrawals.take(10).map((raw) {
               final w = raw as Map<String, dynamic>;
+              final isUsdt = w['currency']?.toString() == 'USDT';
               return Card(
                 child: ListTile(
                   title: Text('${w['payment_method_name']} (${w['account_number']})'),
-                  subtitle: Text('Req: ৳${w['requested_amount']} • Fee: ${w['commission_percent']}% • Net: ৳${w['net_payable_amount']}'),
+                  subtitle: Text(isUsdt
+                      ? 'Req: \$${w['input_amount']} USDT • Fee: ${w['commission_percent']}%'
+                      : 'Req: ৳${w['requested_amount']} • Fee: ${w['commission_percent']}% • Net: ৳${w['net_payable_amount']}'),
                   trailing: Chip(label: Text(w['status'].toString().toUpperCase(), style: const TextStyle(fontSize: 11))),
                 ),
               );
