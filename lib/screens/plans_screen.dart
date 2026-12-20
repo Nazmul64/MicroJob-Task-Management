@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../core/api_client.dart';
 import '../core/app_toast.dart';
+import '../widgets/gold_button.dart';
 
 class PlansScreen extends StatefulWidget {
   const PlansScreen({super.key});
@@ -387,7 +388,7 @@ class _PlansScreenState extends State<PlansScreen> {
                       else if (canPayWithWallet)
                         SizedBox(
                           width: double.infinity,
-                          child: FilledButton.icon(
+                          child: GoldButton(
                             onPressed: () async {
                               final confirmed = await showDialog<bool>(
                                 context: context,
@@ -406,17 +407,17 @@ class _PlansScreenState extends State<PlansScreen> {
                                 await _buyWithWallet(p);
                               }
                             },
-                            icon: const Icon(Icons.account_balance_wallet),
-                            label: const Text('Buy This Package (From Wallet)'),
+                            icon: Icons.account_balance_wallet,
+                            label: 'Buy This Package (From Wallet)',
                           ),
                         )
                       else
                         SizedBox(
                           width: double.infinity,
-                          child: FilledButton(
-                            style: FilledButton.styleFrom(backgroundColor: Colors.orange.shade700),
+                          child: GoldButton(
                             onPressed: () => _openPurchaseDialog(p),
-                            child: Text('Deposit & Buy (Need ৳${(price - _walletBalance).clamp(0, double.infinity).toStringAsFixed(0)} more)'),
+                            icon: Icons.add_card_outlined,
+                            label: 'Deposit & Buy (Need ৳${(price - _walletBalance).clamp(0, double.infinity).toStringAsFixed(0)} more)',
                           ),
                         ),
                     ],

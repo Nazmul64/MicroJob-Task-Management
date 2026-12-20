@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/api_client.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/gold_button.dart';
 import 'kyc_screen.dart';
 import 'profile_screen.dart';
 import 'support_screen.dart';
@@ -154,14 +156,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       itemBuilder: (_, i) {
                         final sl = _sliders[i] as Map<String, dynamic>;
                         final url = sl['image_url']?.toString() ?? '';
-                        return Container(
-                          color: const Color(0xFF0F172A),
-                          alignment: Alignment.center,
-                          child: Image.network(
-                            url,
-                            fit: BoxFit.contain,
-                            width: double.infinity,
-                            errorBuilder: (_, __, ___) => Container(color: const Color(0xFF0F172A)),
+                        final linkUrl = sl['link_url']?.toString().trim() ?? '';
+                        return GestureDetector(
+                          onTap: linkUrl.isEmpty
+                              ? null
+                              : () async {
+                                  final uri = Uri.tryParse(linkUrl);
+                                  if (uri != null) {
+                                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                  }
+                                },
+                          child: Container(
+                            color: const Color(0xFF0F172A),
+                            alignment: Alignment.center,
+                            child: Image.network(
+                              url,
+                              fit: BoxFit.contain,
+                              width: double.infinity,
+                              errorBuilder: (_, __, ___) => Container(color: const Color(0xFF0F172A)),
+                            ),
                           ),
                         );
                       },
@@ -181,7 +194,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               height: 6,
                               width: active ? 20 : 6,
                               decoration: BoxDecoration(
-                                color: active ? const Color(0xFF10B981) : Colors.white70,
+                                color: active ? GoldButton.dotGold : Colors.white70,
                                 borderRadius: BorderRadius.circular(99),
                               ),
                             );

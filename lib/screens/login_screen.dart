@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/api_config.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/gold_button.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
@@ -136,12 +137,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                FilledButton(
+                GoldButton(
                   onPressed: _submitting ? null : _submit,
-                  style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-                  child: _submitting
-                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Text('Sign In'),
+                  loading: _submitting,
+                  label: 'Sign In →',
                 ),
                 const SizedBox(height: 14),
                 TextButton(

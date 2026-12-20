@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../core/api_client.dart';
 import '../core/app_toast.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/gold_button.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -279,12 +280,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const SizedBox(height: 14),
             TextField(controller: _refCtrl, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Referral Code (Optional, e.g. REF10001)', border: OutlineInputBorder())),
             const SizedBox(height: 22),
-            FilledButton(
+            GoldButton(
               onPressed: _submitting ? null : _submit,
-              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-              child: _submitting
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Register'),
+              loading: _submitting,
+              label: 'Register →',
             ),
           ],
         ),
