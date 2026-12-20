@@ -22,6 +22,8 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  String? _walletInitialAction;
+  int _walletKeyCounter = 0;
 
   final _titles = const [
     'Dashboard',
@@ -36,11 +38,26 @@ class _HomeShellState extends State<HomeShell> {
     final auth = context.watch<AuthProvider>();
     final logoUrl = auth.appLogoUrl;
     final pages = [
-      DashboardScreen(onOpenWallet: () => setState(() => _index = 4)),
+      DashboardScreen(
+        onOpenDeposit: () => setState(() {
+          _walletInitialAction = 'deposit';
+          _walletKeyCounter++;
+          _index = 4;
+        }),
+        onOpenWithdraw: () => setState(() {
+          _walletInitialAction = 'withdraw';
+          _walletKeyCounter++;
+          _index = 4;
+        }),
+      ),
       const TasksScreen(),
       const SubmissionsScreen(),
       const PlansScreen(),
-      const WalletScreen(),
+      WalletScreen(
+        key: ValueKey('wallet_$_walletKeyCounter'),
+        initialAction: _walletInitialAction,
+        onActionConsumed: () => _walletInitialAction = null,
+      ),
     ];
 
     return Scaffold(

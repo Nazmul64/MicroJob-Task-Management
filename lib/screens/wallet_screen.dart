@@ -7,7 +7,9 @@ import '../core/api_client.dart';
 import '../core/app_toast.dart';
 
 class WalletScreen extends StatefulWidget {
-  const WalletScreen({super.key});
+  final String? initialAction; // 'deposit' | 'withdraw' | null
+  final VoidCallback? onActionConsumed;
+  const WalletScreen({super.key, this.initialAction, this.onActionConsumed});
 
   @override
   State<WalletScreen> createState() => _WalletScreenState();
@@ -16,6 +18,7 @@ class WalletScreen extends StatefulWidget {
 class _WalletScreenState extends State<WalletScreen> {
   Map<String, dynamic>? _data;
   bool _loading = true;
+  bool _handledInitialAction = false;
 
   @override
   void initState() {
@@ -28,6 +31,25 @@ class _WalletScreenState extends State<WalletScreen> {
     try {
       final res = await ApiClient.get('/wallet');
       setState(() => _data = res);
+      if (!_handledInitialAction && widget.initialAction != null && mounted) {
+        _handledInitialAction = true;
+        final action = widget.initialAction;
+        widget.onActionConsumed?.call();
+        final methods = (res['payment_methods'] as List?) ?? [];
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          if (action == 'deposit') {
+            _openDepositModal(methods);
+          } else if (action == 'withdraw') {
+            final hasSub = res['has_active_subscription'] == true;
+            if (!hasSub) {
+              AppToast.show(context, type: AppToastType.warning, title: 'Withdrawal Locked', message: 'Purchase a subscription package first to withdraw your earnings.');
+            } else {
+              _openWithdrawModal(methods);
+            }
+          }
+        });
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }

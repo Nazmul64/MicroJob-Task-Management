@@ -7,11 +7,13 @@ import 'package:provider/provider.dart';
 import '../core/api_client.dart';
 import '../providers/auth_provider.dart';
 import 'kyc_screen.dart';
+import 'profile_screen.dart';
 import 'support_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  final VoidCallback? onOpenWallet;
-  const DashboardScreen({super.key, this.onOpenWallet});
+  final VoidCallback? onOpenDeposit;
+  final VoidCallback? onOpenWithdraw;
+  const DashboardScreen({super.key, this.onOpenDeposit, this.onOpenWithdraw});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -204,7 +206,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Row(
                     children: [
                       GestureDetector(
-                        onTap: _changeProfilePicture,
+                        onTap: () async {
+                          await Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+                          _load();
+                        },
                         child: Builder(builder: (context) {
                           final avatarUrl = context.watch<AuthProvider>().user?['avatar_url'] as String?;
                           return Stack(
@@ -309,7 +314,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     backgroundColor: const Color(0xFF059669),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  onPressed: widget.onOpenWallet,
+                  onPressed: widget.onOpenDeposit,
                   icon: const Icon(Icons.add_circle_outline, size: 18),
                   label: const Text('Deposit', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
@@ -321,7 +326,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     backgroundColor: const Color(0xFF0F172A),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  onPressed: widget.onOpenWallet,
+                  onPressed: widget.onOpenWithdraw,
                   icon: const Icon(Icons.payments_outlined, size: 18),
                   label: const Text('Withdraw', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
