@@ -89,11 +89,9 @@ class _ReferralScreenState extends State<ReferralScreen> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          Text(
-                            _dash?['web_link']?.toString() ?? '',
-                            style: const TextStyle(color: Colors.white70, fontSize: 12),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          const Text(
+                            'Share your unique referral code or scan the QR code below.',
+                            style: TextStyle(color: Colors.white70, fontSize: 12),
                           ),
                           const SizedBox(height: 10),
                           SizedBox(
@@ -101,12 +99,12 @@ class _ReferralScreenState extends State<ReferralScreen> {
                             child: FilledButton.icon(
                               style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.indigo.shade800),
                               onPressed: () {
-                                final link = _dash?['web_link']?.toString() ?? '';
-                                _copy(link, 'Referral Link');
+                                final code = _dash?['referral_code']?.toString() ?? '';
+                                _copy(code, 'Referral Code');
                                 ApiClient.post('/v1/referral/share', {'channel': 'app_copy'}).catchError((_) => <String, dynamic>{});
                               },
-                              icon: const Icon(Icons.share),
-                              label: const Text('Copy & Share Referral Link'),
+                              icon: const Icon(Icons.copy_rounded),
+                              label: const Text('Copy & Share Referral Code'),
                             ),
                           ),
                         ],
@@ -218,7 +216,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
                   ],
 
                   // Multi-Level Network
-                  const Text('My Referral Network', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                  const Text('My Referral Network (Privacy-Safe View)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   ..._network.entries.map((entry) {
                     final members = (entry.value as List?) ?? [];

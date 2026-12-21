@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/api_client.dart';
 import '../core/app_toast.dart';
+import '../widgets/remote_image.dart';
 
 class SupportScreen extends StatefulWidget {
   const SupportScreen({super.key});
@@ -160,7 +161,7 @@ class _SupportScreenState extends State<SupportScreen> {
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: _channels.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
                         itemBuilder: (_, i) {
                           final ch = _channels[i] as Map<String, dynamic>;
                           final p = ch['platform']?.toString() ?? 'other';
@@ -220,7 +221,7 @@ class _SupportScreenState extends State<SupportScreen> {
                                     if (imgUrl != null && imgUrl.isNotEmpty) ...[
                                       ClipRRect(
                                         borderRadius: BorderRadius.circular(10),
-                                        child: Image.network(imgUrl, fit: BoxFit.contain),
+                                        child: RemoteImage(imgUrl, fit: BoxFit.contain),
                                       ),
                                       if (txt != null && txt.isNotEmpty) const SizedBox(height: 6),
                                     ],

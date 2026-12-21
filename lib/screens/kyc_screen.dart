@@ -194,6 +194,7 @@ class _KycScreenState extends State<KycScreen> {
                             const SizedBox(height: 12),
                             DropdownButtonFormField<String>(
                               initialValue: _category,
+                              isExpanded: true,
                               decoration: const InputDecoration(labelText: 'Applicant Category', border: OutlineInputBorder()),
                               items: const [
                                 DropdownMenuItem(value: 'local', child: Text('Bangladesh / Local (NID Front & Back)')),
@@ -212,6 +213,7 @@ class _KycScreenState extends State<KycScreen> {
                             const SizedBox(height: 12),
                             DropdownButtonFormField<String>(
                               initialValue: _docType,
+                              isExpanded: true,
                               decoration: const InputDecoration(labelText: 'Document Type', border: OutlineInputBorder()),
                               items: const [
                                 DropdownMenuItem(value: 'nid', child: Text('National ID (NID)')),
