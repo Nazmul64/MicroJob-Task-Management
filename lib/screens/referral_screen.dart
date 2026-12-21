@@ -3,7 +3,8 @@ import 'package:flutter/services.dart';
 import '../core/api_client.dart';
 
 class ReferralScreen extends StatefulWidget {
-  const ReferralScreen({super.key});
+  final bool embedded;
+  const ReferralScreen({super.key, this.embedded = false});
 
   @override
   State<ReferralScreen> createState() => _ReferralScreenState();
@@ -50,15 +51,13 @@ class _ReferralScreenState extends State<ReferralScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Referral & Commissions')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
+    final content = _loading
+        ? const Center(child: CircularProgressIndicator())
+        : RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
                   // Referral Code & Link Card
                   Card(
                     color: Colors.indigo.shade700,
@@ -115,7 +114,54 @@ class _ReferralScreenState extends State<ReferralScreen> {
                   ),
                   const SizedBox(height: 12),
 
-                  // KPI Grid
+                  // QR Code Card (Dynamic from Referral Link)
+                  if ((_dash?['web_link']?.toString() ?? '').isNotEmpty) ...[
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                              ),
+                              child: Image.network(
+                                'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${Uri.encodeComponent(_dash!['web_link'].toString())}',
+                                width: 96,
+                                height: 96,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const SizedBox(
+                                  width: 96,
+                                  height: 96,
+                                  child: Center(child: Icon(Icons.qr_code_2, size: 64, color: Colors.indigo)),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Referral QR Code', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'Scan this QR code to open your unique referral registration link directly on any phone.',
+                                    style: TextStyle(fontSize: 12, color: Colors.grey),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // KPI Grid (Includes Network Package Purchases!)
                   GridView.count(
                     crossAxisCount: 2,
                     shrinkWrap: true,
@@ -128,6 +174,8 @@ class _ReferralScreenState extends State<ReferralScreen> {
                       _statCard('Total Network', '${_dash?['total_network_referrals'] ?? 0}', Colors.deepPurple),
                       _statCard('Referral Earnings', '৳${((_dash?['available_referral_earnings'] as num?) ?? 0).toStringAsFixed(2)}', Colors.green.shade700),
                       _statCard('Pending Commission', '৳${((_dash?['pending_commission'] as num?) ?? 0).toStringAsFixed(2)}', Colors.orange.shade700),
+                      _statCard('Network Pkg Purchases', '${_dash?['total_successful_purchases'] ?? 0}', Colors.teal.shade700),
+                      _statCard('Total Earned (All)', '৳${((_dash?['total_referral_earnings'] as num?) ?? 0).toStringAsFixed(2)}', Colors.blue.shade700),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -219,7 +267,15 @@ class _ReferralScreenState extends State<ReferralScreen> {
                     }),
                 ],
               ),
-            ),
+            );
+
+    if (widget.embedded) {
+      return content;
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Referral & Commissions')),
+      body: content,
     );
   }
 

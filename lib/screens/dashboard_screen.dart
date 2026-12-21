@@ -15,7 +15,15 @@ import 'support_screen.dart';
 class DashboardScreen extends StatefulWidget {
   final VoidCallback? onOpenDeposit;
   final VoidCallback? onOpenWithdraw;
-  const DashboardScreen({super.key, this.onOpenDeposit, this.onOpenWithdraw});
+  final VoidCallback? onOpenTasks;
+  final VoidCallback? onOpenPlans;
+  const DashboardScreen({
+    super.key,
+    this.onOpenDeposit,
+    this.onOpenWithdraw,
+    this.onOpenTasks,
+    this.onOpenPlans,
+  });
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -383,37 +391,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 14),
 
-          // Prominent Deposit, Withdraw & Support Quick Actions
-          Row(
+          // Prominent Deposit, Withdraw, Support & Browse All Quick Actions
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF059669),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  onPressed: widget.onOpenDeposit,
-                  icon: const Icon(Icons.add_circle_outline, size: 18),
-                  label: const Text('Deposit', style: TextStyle(fontWeight: FontWeight.bold)),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF059669),
+                  padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
                 ),
+                onPressed: widget.onOpenDeposit,
+                icon: const Icon(Icons.add_circle_outline, size: 17),
+                label: const Text('Deposit', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF0F172A),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                  onPressed: widget.onOpenWithdraw,
-                  icon: const Icon(Icons.payments_outlined, size: 18),
-                  label: const Text('Withdraw', style: TextStyle(fontWeight: FontWeight.bold)),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF0F172A),
+                  padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
                 ),
+                onPressed: widget.onOpenWithdraw,
+                icon: const Icon(Icons.payments_outlined, size: 17),
+                label: const Text('Withdraw', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               ),
-              const SizedBox(width: 8),
-              IconButton.filledTonal(
-                tooltip: 'Live Support & Telegram',
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF0284C7),
+                  backgroundColor: const Color(0xFFF0F9FF),
+                  side: const BorderSide(color: Color(0xFFBAE6FD)),
+                  padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
+                ),
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen())),
-                icon: const Icon(Icons.support_agent),
+                icon: const Icon(Icons.support_agent, size: 17),
+                label: const Text('Support', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              ),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF4F46E5),
+                  padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
+                ),
+                onPressed: widget.onOpenTasks,
+                icon: const Icon(Icons.search_rounded, size: 17),
+                label: const Text('Browse All Jobs', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
               ),
             ],
           ),

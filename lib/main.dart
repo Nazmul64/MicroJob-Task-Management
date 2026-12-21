@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'screens/home_shell.dart';
-import 'screens/login_screen.dart';
+import 'screens/public_home_screen.dart';
 
 void main() {
   runApp(
@@ -65,7 +65,7 @@ class TaskPlatformApp extends StatelessWidget {
           if (auth.isLoading) {
             return const Scaffold(body: Center(child: CircularProgressIndicator()));
           }
-          return auth.isAuthenticated ? const HomeShell() : const LoginScreen();
+          return auth.isAuthenticated ? const HomeShell() : const PublicHomeScreen();
         },
       ),
     );

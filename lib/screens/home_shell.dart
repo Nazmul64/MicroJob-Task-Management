@@ -27,9 +27,9 @@ class _HomeShellState extends State<HomeShell> {
 
   final _titles = const [
     'Dashboard',
+    'Subscription Packages',
     'Available Tasks',
-    'My Submissions',
-    'Subscriptions',
+    'Referral & Commissions',
     'Wallet Ledger',
   ];
 
@@ -49,10 +49,12 @@ class _HomeShellState extends State<HomeShell> {
           _walletKeyCounter++;
           _index = 4;
         }),
+        onOpenTasks: () => setState(() => _index = 2),
+        onOpenPlans: () => setState(() => _index = 1),
       ),
-      const TasksScreen(),
-      const SubmissionsScreen(),
       const PlansScreen(),
+      const TasksScreen(),
+      const ReferralScreen(embedded: true),
       WalletScreen(
         key: ValueKey('wallet_$_walletKeyCounter'),
         initialAction: _walletInitialAction,
@@ -86,6 +88,19 @@ class _HomeShellState extends State<HomeShell> {
             ),
           ),
           IconButton(
+            icon: const Icon(Icons.fact_check_outlined),
+            tooltip: 'My Submissions',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(title: const Text('My Submissions')),
+                  body: const SubmissionsScreen(),
+                ),
+              ),
+            ),
+          ),
+          IconButton(
             icon: const Icon(Icons.work_outline),
             tooltip: 'Client Mode (Post Job)',
             onPressed: () => Navigator.push(
@@ -99,14 +114,6 @@ class _HomeShellState extends State<HomeShell> {
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.group_add_outlined),
-            tooltip: 'Referral & Commissions',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ReferralScreen()),
             ),
           ),
           IconButton(
@@ -136,10 +143,10 @@ class _HomeShellState extends State<HomeShell> {
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Dashboard'),
+          NavigationDestination(icon: Icon(Icons.card_membership_outlined), selectedIcon: Icon(Icons.card_membership), label: 'Packages'),
           NavigationDestination(icon: Icon(Icons.assignment_outlined), selectedIcon: Icon(Icons.assignment), label: 'Tasks'),
-          NavigationDestination(icon: Icon(Icons.fact_check_outlined), selectedIcon: Icon(Icons.fact_check), label: 'History'),
-          NavigationDestination(icon: Icon(Icons.card_membership_outlined), selectedIcon: Icon(Icons.card_membership), label: 'Plans'),
+          NavigationDestination(icon: Icon(Icons.group_add_outlined), selectedIcon: Icon(Icons.group_add), label: 'Referral'),
           NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Wallet'),
         ],
       ),

@@ -225,7 +225,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             passwordConfirmation: _confirmCtrl.text,
             referralCode: _refCtrl.text,
           );
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
     } catch (e) {
       if (mounted) {
         AppToast.show(context, type: AppToastType.error, title: 'Registration Error', message: e.toString());
