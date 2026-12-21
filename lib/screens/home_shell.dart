@@ -8,6 +8,7 @@ import 'kyc_screen.dart';
 import 'leaderboard_screen.dart';
 import 'notifications_screen.dart';
 import 'plans_screen.dart';
+import 'profile_screen.dart';
 import 'referral_screen.dart';
 import 'submissions_screen.dart';
 import 'support_screen.dart';
@@ -64,6 +65,7 @@ class _HomeShellState extends State<HomeShell> {
     ];
 
     return Scaffold(
+      endDrawer: _buildNavigationDrawer(context, auth),
       appBar: AppBar(
         title: (logoUrl != null && logoUrl.isNotEmpty && _index == 0)
             ? RemoteImage(
@@ -85,95 +87,12 @@ class _HomeShellState extends State<HomeShell> {
               MaterialPageRoute(builder: (_) => const NotificationsScreen()),
             ),
           ),
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert),
-            tooltip: 'Menu',
-            onSelected: (value) {
-              switch (value) {
-                case 'dashboard':
-                  setState(() => _index = 0);
-                  break;
-                case 'packages':
-                  setState(() => _index = 1);
-                  break;
-                case 'tasks':
-                  setState(() => _index = 2);
-                  break;
-                case 'referral':
-                  setState(() => _index = 3);
-                  break;
-                case 'wallet':
-                  setState(() => _index = 4);
-                  break;
-                case 'deposit':
-                  setState(() {
-                    _walletInitialAction = 'deposit';
-                    _walletKeyCounter++;
-                    _index = 4;
-                  });
-                  break;
-                case 'withdraw':
-                  setState(() {
-                    _walletInitialAction = 'withdraw';
-                    _walletKeyCounter++;
-                    _index = 4;
-                  });
-                  break;
-                case 'submissions':
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => Scaffold(
-                        appBar: AppBar(title: const Text('My Task Submissions')),
-                        body: const SubmissionsScreen(),
-                      ),
-                    ),
-                  );
-                  break;
-                case 'leaderboard':
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen()));
-                  break;
-                case 'client':
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const ClientJobsScreen()));
-                  break;
-                case 'kyc':
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const KycScreen()));
-                  break;
-                case 'support':
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen()));
-                  break;
-                case 'logout':
-                  context.read<AuthProvider>().logout();
-                  break;
-              }
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: 'kyc',
-                child: Row(
-                  children: [
-                    Icon(
-                      auth.isKycVerified ? Icons.verified : Icons.verified_user_outlined,
-                      size: 19,
-                      color: auth.isKycVerified ? Colors.blue : const Color(0xFF334155),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(auth.isKycVerified ? 'KYC Verified (Blue Tick)' : 'Profile & KYC Verification'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(value: 'submissions', child: Row(children: [Icon(Icons.fact_check_outlined, size: 19, color: Color(0xFF334155)), SizedBox(width: 10), Text('My Submissions')])),
-              const PopupMenuItem(value: 'tasks', child: Row(children: [Icon(Icons.assignment_outlined, size: 19, color: Color(0xFF334155)), SizedBox(width: 10), Text('Available Jobs / Tasks')])),
-              const PopupMenuItem(value: 'packages', child: Row(children: [Icon(Icons.card_membership_outlined, size: 19, color: Color(0xFF334155)), SizedBox(width: 10), Text('Subscription Packages')])),
-              const PopupMenuItem(value: 'deposit', child: Row(children: [Icon(Icons.add_circle_outline, size: 19, color: Color(0xFF059669)), SizedBox(width: 10), Text('Deposit Funds')])),
-              const PopupMenuItem(value: 'withdraw', child: Row(children: [Icon(Icons.payments_outlined, size: 19, color: Color(0xFF0F172A)), SizedBox(width: 10), Text('Withdraw Funds')])),
-              const PopupMenuItem(value: 'referral', child: Row(children: [Icon(Icons.group_add_outlined, size: 19, color: Color(0xFF4F46E5)), SizedBox(width: 10), Text('Referral & QR Code')])),
-              const PopupMenuItem(value: 'leaderboard', child: Row(children: [Icon(Icons.emoji_events_outlined, size: 19, color: Color(0xFFD97706)), SizedBox(width: 10), Text('Leaderboard (Top 10)')])),
-              const PopupMenuItem(value: 'client', child: Row(children: [Icon(Icons.work_outline, size: 19, color: Color(0xFF059669)), SizedBox(width: 10), Text('Client Mode (Post Job)')])),
-              const PopupMenuItem(value: 'support', child: Row(children: [Icon(Icons.support_agent, size: 19, color: Color(0xFF0284C7)), SizedBox(width: 10), Text('Support & Live Chat')])),
-              const PopupMenuDivider(),
-              const PopupMenuItem(value: 'logout', child: Row(children: [Icon(Icons.logout, size: 19, color: Color(0xFFDC2626)), SizedBox(width: 10), Text('Sign Out', style: TextStyle(color: Color(0xFFDC2626)))])),
-            ],
+          Builder(
+            builder: (ctx) => IconButton(
+              icon: const Icon(Icons.menu_rounded),
+              tooltip: 'Open Menu',
+              onPressed: () => Scaffold.of(ctx).openEndDrawer(),
+            ),
           ),
         ],
       ),
@@ -188,6 +107,199 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(icon: Icon(Icons.group_add_outlined), selectedIcon: Icon(Icons.group_add), label: 'Referral'),
           NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Wallet'),
         ],
+      ),
+    );
+  }
+
+  Widget _buildNavigationDrawer(BuildContext context, AuthProvider auth) {
+    final user = auth.user;
+    final name = user?['name']?.toString() ?? 'Member';
+    final email = user?['email']?.toString() ?? '';
+    final avatarUrl = user?['avatar_url'] as String?;
+    final balFormatted = user?['wallet_balance_formatted']?.toString() ?? '৳${((user?['wallet_balance'] as num?) ?? 0).toStringAsFixed(2)}';
+
+    void closeAnd(VoidCallback action) {
+      Navigator.pop(context);
+      action();
+    }
+
+    return Drawer(
+      backgroundColor: Colors.white,
+      child: Column(
+        children: [
+          // Dark Header with Avatar, Name + Blue Tick, Email & Balance
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(18, 48, 18, 18),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (avatarUrl != null && avatarUrl.isNotEmpty)
+                      ClipOval(
+                        child: RemoteImage(
+                          avatarUrl,
+                          width: 52,
+                          height: 52,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => CircleAvatar(
+                            radius: 26,
+                            backgroundColor: const Color(0xFF059669),
+                            child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'U', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                      )
+                    else
+                      CircleAvatar(
+                        radius: 26,
+                        backgroundColor: const Color(0xFF059669),
+                        child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'U', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                      ),
+                    const Spacer(),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close, color: Colors.white70),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    if (auth.isKycVerified) ...[
+                      const SizedBox(width: 6),
+                      const Icon(Icons.verified, color: Colors.lightBlueAccent, size: 19),
+                    ],
+                  ],
+                ),
+                if (email.isNotEmpty)
+                  Text(email, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF059669).withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: const Color(0xFF34D399).withValues(alpha: 0.4)),
+                  ),
+                  child: Text('Wallet: $balFormatted', style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 12, fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+          ),
+
+          // Menu Items
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              children: [
+                _drawerItem(Icons.dashboard_outlined, 'Dashboard', const Color(0xFF0F172A), selected: _index == 0, onTap: () => closeAnd(() => setState(() => _index = 0))),
+                _drawerItem(Icons.card_membership_outlined, 'Subscription Packages', const Color(0xFFD97706), selected: _index == 1, onTap: () => closeAnd(() => setState(() => _index = 1))),
+                _drawerItem(Icons.assignment_outlined, 'Available Jobs / Tasks', const Color(0xFF059669), selected: _index == 2, onTap: () => closeAnd(() => setState(() => _index = 2))),
+                _drawerItem(
+                  Icons.fact_check_outlined,
+                  'My Submissions',
+                  const Color(0xFF4F46E5),
+                  onTap: () => closeAnd(() => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => Scaffold(
+                            appBar: AppBar(title: const Text('My Task Submissions')),
+                            body: const SubmissionsScreen(),
+                          ),
+                        ),
+                      )),
+                ),
+                const Divider(height: 16),
+                _drawerItem(
+                  Icons.add_circle_outline,
+                  'Deposit Funds',
+                  const Color(0xFF059669),
+                  onTap: () => closeAnd(() => setState(() {
+                        _walletInitialAction = 'deposit';
+                        _walletKeyCounter++;
+                        _index = 4;
+                      })),
+                ),
+                _drawerItem(
+                  Icons.payments_outlined,
+                  'Withdraw Funds',
+                  const Color(0xFF0F172A),
+                  onTap: () => closeAnd(() => setState(() {
+                        _walletInitialAction = 'withdraw';
+                        _walletKeyCounter++;
+                        _index = 4;
+                      })),
+                ),
+                _drawerItem(Icons.account_balance_wallet_outlined, 'Wallet Ledger', const Color(0xFF0284C7), selected: _index == 4, onTap: () => closeAnd(() => setState(() => _index = 4))),
+                const Divider(height: 16),
+                _drawerItem(Icons.group_add_outlined, 'Referral & QR Code', const Color(0xFF6D28D9), selected: _index == 3, onTap: () => closeAnd(() => setState(() => _index = 3))),
+                _drawerItem(Icons.emoji_events_outlined, 'Leaderboard (Top 10)', const Color(0xFFD97706), onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen())))),
+                _drawerItem(Icons.work_outline, 'Client Mode (Post Job)', const Color(0xFF059669), onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const ClientJobsScreen())))),
+                const Divider(height: 16),
+                _drawerItem(Icons.person_outline, 'My Profile & Photo', const Color(0xFF334155), onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())))),
+                _drawerItem(
+                  auth.isKycVerified ? Icons.verified : Icons.verified_user_outlined,
+                  auth.isKycVerified ? 'KYC Verified (Blue Tick)' : 'KYC Verification (Blue Tick)',
+                  auth.isKycVerified ? Colors.blue : const Color(0xFF0284C7),
+                  onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const KycScreen()))),
+                ),
+                _drawerItem(Icons.support_agent, 'Support & Live Chat', const Color(0xFF0284C7), onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen())))),
+                _drawerItem(Icons.notifications_outlined, 'Notifications', const Color(0xFF334155), onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())))),
+              ],
+            ),
+          ),
+
+          // Sign Out Footer
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE2E8F0)))),
+            child: ListTile(
+              dense: true,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              tileColor: const Color(0xFFFEF2F2),
+              leading: const Icon(Icons.logout, color: Color(0xFFDC2626), size: 20),
+              title: const Text('Sign Out', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w700, fontSize: 14)),
+              onTap: () => closeAnd(() => context.read<AuthProvider>().logout()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _drawerItem(IconData icon, String label, Color iconColor, {bool selected = false, required VoidCallback onTap}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+      child: ListTile(
+        dense: true,
+        selected: selected,
+        selectedTileColor: const Color(0xFFECFDF5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        leading: Icon(icon, size: 21, color: selected ? const Color(0xFF047857) : iconColor),
+        title: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13.5,
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+            color: selected ? const Color(0xFF065F46) : const Color(0xFF1E293B),
+          ),
+        ),
+        onTap: onTap,
       ),
     );
   }
