@@ -203,7 +203,8 @@ class _TasksScreenState extends State<TasksScreen> {
     if (_error != null) return Center(child: Text(_error!, style: const TextStyle(color: Colors.red)));
 
     final hasSub = _slots['has_active_subscription'] == true;
-    final freeRemaining = (_slots['free_trial_remaining'] as int?) ?? 0;
+    final parsedFree = int.tryParse(_slots['free_trial_remaining']?.toString() ?? '');
+    final freeRemaining = parsedFree ?? (hasSub ? 0 : (_tasks.isNotEmpty ? _tasks.length.clamp(1, 3) : 0));
     final activeFilters = (_selectedCategoryId != null ? 1 : 0) + (_selectedLocation != 'anywhere' ? 1 : 0);
 
     return RefreshIndicator(
