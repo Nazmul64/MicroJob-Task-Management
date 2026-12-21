@@ -247,8 +247,10 @@ class _ClientJobsScreenState extends State<ClientJobsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Client Mode — Post Jobs')),
+      appBar: AppBar(title: const Text('Client Dashboard')),
       floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: const Color(0xFF4F46E5),
+        foregroundColor: Colors.white,
         onPressed: _openPostJobModal,
         icon: const Icon(Icons.add),
         label: const Text('Post Job'),
@@ -260,30 +262,67 @@ class _ClientJobsScreenState extends State<ClientJobsScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Client Dashboard', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                            Text('Post micro-jobs using your wallet balance.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                          ],
+                        ),
+                      ),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF4F46E5)),
+                        onPressed: _openPostJobModal,
+                        icon: const Icon(Icons.add, size: 17),
+                        label: const Text('Post Job', style: TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('Wallet Overview', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+                  const SizedBox(height: 8),
                   GridView.count(
                     crossAxisCount: 2,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     mainAxisSpacing: 8,
                     crossAxisSpacing: 8,
-                    childAspectRatio: 1.8,
+                    childAspectRatio: 1.75,
                     children: [
-                      _box('Available Balance', '৳${((_dash['available_balance'] as num?) ?? 0).toStringAsFixed(2)}', Colors.blue),
-                      _box('Locked in Jobs', '৳${((_dash['locked_in_jobs'] as num?) ?? 0).toStringAsFixed(2)}', Colors.orange),
-                      _box('Total Spent', '৳${((_dash['total_spent'] as num?) ?? 0).toStringAsFixed(2)}', Colors.green),
-                      _box('Active Jobs', '${_dash['active_jobs'] ?? 0} / ${_dash['max_active_jobs'] ?? 5}', Colors.indigo),
+                      _box('Available Balance', '৳${((_dash['available_balance'] as num?) ?? 0).toStringAsFixed(2)}', const Color(0xFF2563EB)),
+                      _box('Locked in Jobs', '৳${((_dash['locked_in_jobs'] as num?) ?? 0).toStringAsFixed(2)}', const Color(0xFFD97706)),
+                      _box('Total Spent', '৳${((_dash['total_spent'] as num?) ?? 0).toStringAsFixed(2)}', const Color(0xFF0F172A)),
+                      _box('Active Jobs', '${_dash['active_jobs'] ?? 0} / ${_dash['max_active_jobs'] ?? 5}', const Color(0xFF059669)),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  const Text('My Posted Jobs', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 18),
+                  const Text('Recent Posted Jobs', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
                   const SizedBox(height: 8),
                   if (_jobs.isEmpty)
-                    const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No jobs posted yet. Tap + Post Job to create one!'))),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          children: [
+                            const Text('No jobs posted yet.', style: TextStyle(color: Color(0xFF64748B))),
+                            const SizedBox(height: 8),
+                            TextButton(
+                              onPressed: _openPostJobModal,
+                              child: const Text('Post your first Micro-Job →', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF047857))),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ..._jobs.map((raw) {
                     final j = raw as Map<String, dynamic>;
                     return Card(
                       child: ListTile(
-                        title: Text(j['title']?.toString() ?? ''),
+                        title: Text(j['title']?.toString() ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
                         subtitle: Text('Budget: ৳${j['total_budget']} • Workers: ${j['approved_submissions_count'] ?? 0}/${j['worker_limit'] ?? 0}'),
                         trailing: Chip(label: Text(j['approval_status']?.toString().toUpperCase() ?? '', style: const TextStyle(fontSize: 10))),
                       ),

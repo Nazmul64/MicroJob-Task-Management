@@ -273,6 +273,8 @@ class _WalletScreenState extends State<WalletScreen> {
             final sym = isUsdt ? '\$' : '৳';
             final suffix = isUsdt ? ' USDT' : '';
             final pct = ((method['withdrawal_commission_percent'] as num?) ?? 0).toDouble();
+            final minW = (method['min_withdrawal_amount'] as num?)?.toDouble();
+            final maxW = (method['max_withdrawal_amount'] as num?)?.toDouble();
             final amt = double.tryParse(amountCtrl.text.trim()) ?? 0;
             final fee = (amt * pct) / 100;
             final net = (amt - fee).clamp(0, double.infinity);
@@ -307,6 +309,13 @@ class _WalletScreenState extends State<WalletScreen> {
                     }).toList(),
                     onChanged: (v) => setModalState(() => selectedId = v ?? selectedId),
                   ),
+                  if (minW != null || maxW != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Limits: ${minW != null ? 'Min ৳${minW.toStringAsFixed(0)}' : ''}${(minW != null && maxW != null) ? ' • ' : ''}${maxW != null ? 'Max ৳${maxW.toStringAsFixed(0)}' : ''}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   TextField(
                     controller: amountCtrl,
