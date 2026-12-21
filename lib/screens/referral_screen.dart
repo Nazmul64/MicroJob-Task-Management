@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/api_client.dart';
+import '../widgets/remote_image.dart';
 
 class ReferralScreen extends StatefulWidget {
   final bool embedded;
@@ -128,12 +129,12 @@ class _ReferralScreenState extends State<ReferralScreen> {
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(color: const Color(0xFFE2E8F0)),
                               ),
-                              child: Image.network(
+                              child: RemoteImage(
                                 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${Uri.encodeComponent(_dash!['web_link'].toString())}',
                                 width: 96,
                                 height: 96,
                                 fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => const SizedBox(
+                                errorBuilder: (_, _, _) => const SizedBox(
                                   width: 96,
                                   height: 96,
                                   child: Center(child: Icon(Icons.qr_code_2, size: 64, color: Colors.indigo)),

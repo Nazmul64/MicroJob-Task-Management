@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/api_client.dart';
 import '../core/app_toast.dart';
+import '../widgets/remote_image.dart';
 
 class WalletScreen extends StatefulWidget {
   final String? initialAction; // 'deposit' | 'withdraw' | null
@@ -108,7 +109,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         child: Row(
                           children: [
                             if (imgUrl.isNotEmpty) ...[
-                              Image.network(imgUrl, width: 22, height: 22, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                              RemoteImage(imgUrl, width: 22, height: 22, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
                               const SizedBox(width: 8),
                             ],
                             Flexible(child: Text('${m['name']} [$mc]', overflow: TextOverflow.ellipsis)),
@@ -299,7 +300,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         child: Row(
                           children: [
                             if (imgUrl.isNotEmpty) ...[
-                              Image.network(imgUrl, width: 22, height: 22, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                              RemoteImage(imgUrl, width: 22, height: 22, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
                               const SizedBox(width: 8),
                             ],
                             Flexible(child: Text('${m['name']} [$mc] (${m['withdrawal_commission_percent']}% Fee)', overflow: TextOverflow.ellipsis)),

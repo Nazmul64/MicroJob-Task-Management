@@ -4,6 +4,7 @@ import '../core/api_client.dart';
 import '../core/app_toast.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/remote_image.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -290,11 +291,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     child: (logoUrl != null && logoUrl.isNotEmpty)
                         ? ClipRRect(
                             borderRadius: BorderRadius.circular(10),
-                            child: Image.network(
+                            child: RemoteImage(
                               logoUrl,
                               height: 52,
                               fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => Container(
+                              errorBuilder: (_, _, _) => Container(
                                 width: 52,
                                 height: 52,
                                 decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(12)),

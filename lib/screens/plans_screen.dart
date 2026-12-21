@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../core/api_client.dart';
 import '../core/app_toast.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/remote_image.dart';
 
 class PlansScreen extends StatefulWidget {
   const PlansScreen({super.key});
@@ -296,11 +297,11 @@ class _PlansScreenState extends State<PlansScreen> {
                   Container(
                     width: double.infinity,
                     color: const Color(0xFFF8FAFC),
-                    child: Image.network(
+                    child: RemoteImage(
                       imageUrl,
                       width: double.infinity,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     ),
                   ),
                 Padding(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/remote_image.dart';
 import 'client_jobs_screen.dart';
 import 'dashboard_screen.dart';
 import 'kyc_screen.dart';
@@ -65,11 +66,11 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       appBar: AppBar(
         title: (logoUrl != null && logoUrl.isNotEmpty && _index == 0)
-            ? Image.network(
+            ? RemoteImage(
                 logoUrl,
-                height: 32,
+                height: 34,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Text(auth.appName, overflow: TextOverflow.ellipsis),
+                errorBuilder: (_, _, _) => Text(auth.appName, overflow: TextOverflow.ellipsis),
               )
             : Text(
                 _index == 0 ? auth.appName : _titles[_index],

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../core/api_config.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/remote_image.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
@@ -111,11 +112,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: (logoUrl != null && logoUrl.isNotEmpty)
                         ? ClipRRect(
                             borderRadius: BorderRadius.circular(10),
-                            child: Image.network(
+                            child: RemoteImage(
                               logoUrl,
                               height: 52,
                               fit: BoxFit.contain,
-                              errorBuilder: (_, __, ___) => Container(
+                              errorBuilder: (_, _, _) => Container(
                                 width: 52,
                                 height: 52,
                                 decoration: BoxDecoration(color: const Color(0xFF0F172A), borderRadius: BorderRadius.circular(12)),

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/api_client.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/remote_image.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
 
@@ -99,11 +100,11 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
         elevation: 1,
         titleSpacing: 14,
         title: (logoUrl != null && logoUrl.isNotEmpty)
-            ? Image.network(
+            ? RemoteImage(
                 logoUrl,
                 height: 36,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Text(
+                errorBuilder: (_, _, _) => Text(
                   auth.appName,
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
                   overflow: TextOverflow.ellipsis,
@@ -190,11 +191,11 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
                                       child: Container(
                                         color: const Color(0xFF0F172A),
                                         alignment: Alignment.center,
-                                        child: Image.network(
+                                        child: RemoteImage(
                                           url,
                                           fit: BoxFit.contain,
                                           width: double.infinity,
-                                          errorBuilder: (_, __, ___) => Container(color: const Color(0xFF0F172A)),
+                                          errorBuilder: (_, _, _) => Container(color: const Color(0xFF0F172A)),
                                         ),
                                       ),
                                     );
@@ -336,11 +337,11 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
                                   Container(
                                     width: double.infinity,
                                     color: const Color(0xFFF8FAFC),
-                                    child: Image.network(
+                                    child: RemoteImage(
                                       imageUrl,
                                       width: double.infinity,
                                       fit: BoxFit.contain,
-                                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
                                     ),
                                   ),
                                 Padding(

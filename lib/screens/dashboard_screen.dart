@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/api_client.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/remote_image.dart';
 import 'kyc_screen.dart';
 import 'profile_screen.dart';
 import 'support_screen.dart';
@@ -180,11 +181,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           child: Container(
                             color: const Color(0xFF0F172A),
                             alignment: Alignment.center,
-                            child: Image.network(
+                            child: RemoteImage(
                               url,
                               fit: BoxFit.contain,
                               width: double.infinity,
-                              errorBuilder: (_, __, ___) => Container(color: const Color(0xFF0F172A)),
+                              errorBuilder: (_, _, _) => Container(color: const Color(0xFF0F172A)),
                             ),
                           ),
                         );
