@@ -14,22 +14,51 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+class _CacheEntry {
+  final Map<String, dynamic> data;
+  final DateTime fetchedAt;
+  _CacheEntry(this.data, this.fetchedAt);
+}
+
 class ApiClient {
   static const _tokenKey = 'sanctum_auth_token';
 
+  // Single persistent HTTP client keeps TCP/TLS connections alive across calls
+  static final http.Client _client = http.Client();
+
+  // Lightweight in-memory GET cache for instant (0ms) screen transitions
+  static final Map<String, _CacheEntry> _getCache = {};
+  static String? _cachedToken;
+
   static Future<String?> getToken() async {
+    if (_cachedToken != null && _cachedToken!.isNotEmpty) {
+      return _cachedToken;
+    }
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_tokenKey);
+    _cachedToken = prefs.getString(_tokenKey);
+    return _cachedToken;
   }
 
   static Future<void> saveToken(String token) async {
+    _cachedToken = token;
+    _getCache.clear();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenKey, token);
   }
 
   static Future<void> clearToken() async {
+    _cachedToken = null;
+    _getCache.clear();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
+  }
+
+  static void invalidateCache([String? pathPrefix]) {
+    if (pathPrefix == null) {
+      _getCache.clear();
+      return;
+    }
+    _getCache.removeWhere((k, _) => k.startsWith(pathPrefix));
   }
 
   static Future<Map<String, String>> _headers({bool withAuth = true}) async {
@@ -46,13 +75,25 @@ class ApiClient {
     return headers;
   }
 
-  static Future<Map<String, dynamic>> get(String path, {bool withAuth = true}) async {
+  static Future<Map<String, dynamic>> get(
+    String path, {
+    bool withAuth = true,
+    Duration? cacheTtl,
+  }) async {
+    final ttl = cacheTtl ?? (withAuth ? const Duration(seconds: 20) : const Duration(seconds: 120));
+    final cached = _getCache[path];
+    if (cached != null && DateTime.now().difference(cached.fetchedAt) < ttl) {
+      return cached.data;
+    }
+
     final baseUrl = await ApiConfig.getBaseUrl();
-    final response = await http.get(
+    final response = await _client.get(
       Uri.parse('$baseUrl$path'),
       headers: await _headers(withAuth: withAuth),
     );
-    return _decode(response);
+    final decoded = _decode(response);
+    _getCache[path] = _CacheEntry(decoded, DateTime.now());
+    return decoded;
   }
 
   static Future<Map<String, dynamic>> post(
@@ -61,12 +102,14 @@ class ApiClient {
     bool withAuth = true,
   }) async {
     final baseUrl = await ApiConfig.getBaseUrl();
-    final response = await http.post(
+    final response = await _client.post(
       Uri.parse('$baseUrl$path'),
       headers: await _headers(withAuth: withAuth),
       body: jsonEncode(body),
     );
-    return _decode(response);
+    final decoded = _decode(response);
+    _getCache.clear();
+    return decoded;
   }
 
   static Future<Map<String, dynamic>> postMultipart(
@@ -102,7 +145,9 @@ class ApiClient {
 
     final streamed = await request.send();
     final response = await http.Response.fromStream(streamed);
-    return _decode(response);
+    final decoded = _decode(response);
+    _getCache.clear();
+    return decoded;
   }
 
   static Map<String, dynamic> _decode(http.Response response) {

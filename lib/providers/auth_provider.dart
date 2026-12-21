@@ -52,7 +52,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> loadSettings() async {
     try {
-      final res = await ApiClient.get('/settings');
+      final res = await ApiClient.get('/settings', withAuth: false);
       if (res['settings'] is Map<String, dynamic>) {
         _settings = res['settings'] as Map<String, dynamic>;
         notifyListeners();
@@ -63,12 +63,23 @@ class AuthProvider extends ChangeNotifier {
   Future<void> init() async {
     _loading = true;
     notifyListeners();
-    await loadSettings();
     try {
       final token = await ApiClient.getToken();
       if (token != null && token.isNotEmpty) {
-        final res = await ApiClient.get('/auth/me');
-        _user = res['user'] as Map<String, dynamic>?;
+        final results = await Future.wait([
+          loadSettings(),
+          ApiClient.get('/auth/me').catchError((_) => <String, dynamic>{}),
+        ]);
+        final meRes = results[1] as Map<String, dynamic>;
+        if (meRes['user'] is Map<String, dynamic>) {
+          _user = meRes['user'] as Map<String, dynamic>;
+        } else {
+          await ApiClient.clearToken();
+          _user = null;
+        }
+      } else {
+        // Load settings in background without blocking first screen
+        loadSettings();
       }
     } catch (_) {
       await ApiClient.clearToken();
