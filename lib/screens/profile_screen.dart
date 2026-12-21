@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -18,7 +17,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _emailCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
-  File? _newAvatar;
+  UploadFile? _newAvatar;
   bool _saving = false;
 
   @override
@@ -32,7 +31,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _pickAvatar() async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
-    if (picked != null) setState(() => _newAvatar = File(picked.path));
+    if (picked != null) {
+      final bytes = await picked.readAsBytes();
+      setState(() => _newAvatar = UploadFile(name: picked.name.isNotEmpty ? picked.name : 'avatar.jpg', bytes: bytes));
+    }
   }
 
   Future<void> _save() async {
@@ -55,6 +57,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       if (mounted) {
         await context.read<AuthProvider>().init();
+        if (!mounted) return;
         _passCtrl.clear();
         setState(() => _newAvatar = null);
         AppToast.show(context, type: AppToastType.success, title: 'Saved!', message: 'Profile, email & picture updated successfully.');
@@ -92,7 +95,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           radius: 44,
                           backgroundColor: const Color(0xFF0F172A),
                           backgroundImage: _newAvatar != null
-                              ? FileImage(_newAvatar!) as ImageProvider
+                              ? MemoryImage(_newAvatar!.bytes) as ImageProvider
                               : (avatarUrl != null && avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null),
                           child: (_newAvatar == null && (avatarUrl == null || avatarUrl.isEmpty))
                               ? Text(

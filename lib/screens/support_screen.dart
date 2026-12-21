@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -19,7 +18,7 @@ class _SupportScreenState extends State<SupportScreen> {
   List<dynamic> _messages = [];
   final _msgCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
-  File? _attachedImage;
+  UploadFile? _attachedImage;
   bool _loading = true;
   bool _sending = false;
   Timer? _pollTimer;
@@ -77,7 +76,10 @@ class _SupportScreenState extends State<SupportScreen> {
 
   Future<void> _pickImage() async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
-    if (picked != null) setState(() => _attachedImage = File(picked.path));
+    if (picked != null) {
+      final bytes = await picked.readAsBytes();
+      setState(() => _attachedImage = UploadFile(name: picked.name.isNotEmpty ? picked.name : 'chat_image.jpg', bytes: bytes));
+    }
   }
 
   Future<void> _send() async {

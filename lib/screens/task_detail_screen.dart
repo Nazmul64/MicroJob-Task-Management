@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -21,7 +20,7 @@ class TaskDetailScreen extends StatefulWidget {
 
 class _TaskDetailScreenState extends State<TaskDetailScreen> {
   final _notesCtrl = TextEditingController();
-  final List<File> _selectedFiles = [];
+  final List<UploadFile> _selectedFiles = [];
   bool _submitting = false;
   bool _starting = false;
 
@@ -149,15 +148,20 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
     if (_allowMultiple) {
       final images = await picker.pickMultiImage();
       if (images.isNotEmpty) {
-        setState(() => _selectedFiles.addAll(images.map((x) => File(x.path))));
+        final uploads = <UploadFile>[];
+        for (final x in images) {
+          uploads.add(UploadFile(name: x.name.isNotEmpty ? x.name : 'proof.jpg', bytes: await x.readAsBytes()));
+        }
+        setState(() => _selectedFiles.addAll(uploads));
       }
     } else {
       final img = await picker.pickImage(source: ImageSource.gallery);
       if (img != null) {
+        final upload = UploadFile(name: img.name.isNotEmpty ? img.name : 'proof.jpg', bytes: await img.readAsBytes());
         setState(() {
           _selectedFiles
             ..clear()
-            ..add(File(img.path));
+            ..add(upload);
         });
       }
     }
@@ -169,7 +173,13 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
       allowedExtensions: const ['jpg', 'jpeg', 'png', 'pdf'],
     );
     if (files.isNotEmpty) {
-      final picked = files.map((pf) => pf.path).whereType<String>().map((p) => File(p)).toList();
+      final picked = <UploadFile>[];
+      for (final pf in files) {
+        final bytes = await pf.readAsBytes();
+        if (bytes.isNotEmpty) {
+          picked.add(UploadFile(name: pf.name.isNotEmpty ? pf.name : 'proof.pdf', bytes: bytes));
+        }
+      }
       if (picked.isEmpty) return;
       setState(() {
         if (!_allowMultiple) {
@@ -575,7 +585,7 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
                       runSpacing: 6,
                       children: _selectedFiles.map((f) {
                         return Chip(
-                          label: Text(f.path.split(Platform.pathSeparator).last, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
+                          label: Text(f.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
                           onDeleted: () => setState(() => _selectedFiles.remove(f)),
                         );
                       }).toList(),

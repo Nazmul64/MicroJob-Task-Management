@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -40,9 +39,10 @@ class _SubmissionsScreenState extends State<SubmissionsScreen> {
     final img = await picker.pickImage(source: ImageSource.gallery);
     if (img == null) return;
     try {
+      final bytes = await img.readAsBytes();
       await ApiClient.postMultipart(
         '/submissions/$submissionId/resubmit',
-        files: [File(img.path)],
+        files: [UploadFile(name: img.name.isNotEmpty ? img.name : 'resubmit_proof.jpg', bytes: bytes)],
       );
       if (mounted) {
         AppToast.show(context, type: AppToastType.success, title: 'Resubmitted!', message: 'Evidence resubmitted for Admin review.');

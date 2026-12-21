@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -67,7 +66,7 @@ class _WalletScreenState extends State<WalletScreen> {
     final amountCtrl = TextEditingController();
     final senderCtrl = TextEditingController();
     final trxCtrl = TextEditingController();
-    File? proofFile;
+    UploadFile? proofFile;
     bool submitting = false;
 
     await showModalBottomSheet(
@@ -197,7 +196,10 @@ class _WalletScreenState extends State<WalletScreen> {
                   OutlinedButton.icon(
                     onPressed: () async {
                       final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-                      if (picked != null) setModalState(() => proofFile = File(picked.path));
+                      if (picked != null) {
+                        final bytes = await picked.readAsBytes();
+                        setModalState(() => proofFile = UploadFile(name: picked.name.isNotEmpty ? picked.name : 'deposit_proof.jpg', bytes: bytes));
+                      }
                     },
                     icon: const Icon(Icons.photo_library_outlined),
                     label: Text(proofFile != null ? 'Screenshot Attached ✓' : 'Upload Payment Screenshot'),

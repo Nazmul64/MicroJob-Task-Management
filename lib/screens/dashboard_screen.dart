@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -90,30 +88,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _changeProfilePicture() async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (picked == null) return;
-    try {
-      await ApiClient.postMultipart(
-        '/auth/profile',
-        files: [File(picked.path)],
-        fileFieldName: 'avatar',
-      );
-      if (mounted) {
-        await context.read<AuthProvider>().init();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: const Text('Profile picture updated!'), backgroundColor: Colors.green.shade700),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: Colors.red.shade700),
-        );
-      }
     }
   }
 

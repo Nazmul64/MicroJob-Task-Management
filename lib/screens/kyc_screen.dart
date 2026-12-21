@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -22,8 +21,8 @@ class _KycScreenState extends State<KycScreen> {
   String _docType = 'nid';
   final _nameCtrl = TextEditingController();
   final _numCtrl = TextEditingController();
-  File? _frontFile;
-  File? _backFile;
+  UploadFile? _frontFile;
+  UploadFile? _backFile;
 
   @override
   void initState() {
@@ -50,11 +49,12 @@ class _KycScreenState extends State<KycScreen> {
   Future<void> _pickImage(bool isFront) async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
     if (picked == null) return;
+    final upload = UploadFile(name: picked.name.isNotEmpty ? picked.name : 'kyc_doc.jpg', bytes: await picked.readAsBytes());
     setState(() {
       if (isFront) {
-        _frontFile = File(picked.path);
+        _frontFile = upload;
       } else {
-        _backFile = File(picked.path);
+        _backFile = upload;
       }
     });
   }

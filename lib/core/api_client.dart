@@ -1,8 +1,16 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_config.dart';
+
+/// Platform-agnostic file payload (works on Android, iOS, and Flutter Web without dart:io).
+class UploadFile {
+  final String name;
+  final Uint8List bytes;
+
+  const UploadFile({required this.name, required this.bytes});
+}
 
 class ApiException implements Exception {
   final String message;
@@ -115,9 +123,9 @@ class ApiClient {
   static Future<Map<String, dynamic>> postMultipart(
     String path, {
     Map<String, String>? fields,
-    List<File>? files,
+    List<UploadFile>? files,
     String fileFieldName = 'evidences[]',
-    Map<String, File>? extraFiles,
+    Map<String, UploadFile>? extraFiles,
   }) async {
     final baseUrl = await ApiConfig.getBaseUrl();
     final token = await getToken();
@@ -133,17 +141,25 @@ class ApiClient {
 
     if (files != null) {
       for (final file in files) {
-        request.files.add(await http.MultipartFile.fromPath(fileFieldName, file.path));
+        request.files.add(http.MultipartFile.fromBytes(
+          fileFieldName,
+          file.bytes,
+          filename: file.name.isNotEmpty ? file.name : 'upload.jpg',
+        ));
       }
     }
 
     if (extraFiles != null) {
       for (final entry in extraFiles.entries) {
-        request.files.add(await http.MultipartFile.fromPath(entry.key, entry.value.path));
+        request.files.add(http.MultipartFile.fromBytes(
+          entry.key,
+          entry.value.bytes,
+          filename: entry.value.name.isNotEmpty ? entry.value.name : 'upload.jpg',
+        ));
       }
     }
 
-    final streamed = await request.send();
+    final streamed = await _client.send(request);
     final response = await http.Response.fromStream(streamed);
     final decoded = _decode(response);
     _getCache.clear();

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../core/api_client.dart';
@@ -82,7 +81,7 @@ class _PlansScreenState extends State<PlansScreen> {
         : 'manual';
     final txCtrl = TextEditingController();
     final senderCtrl = TextEditingController();
-    File? proofFile;
+    UploadFile? proofFile;
     bool submitting = false;
 
     await showModalBottomSheet(
@@ -172,12 +171,13 @@ class _PlansScreenState extends State<PlansScreen> {
                     onPressed: () async {
                       final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
                       if (picked != null) {
-                        setModalState(() => proofFile = File(picked.path));
+                        final bytes = await picked.readAsBytes();
+                        setModalState(() => proofFile = UploadFile(name: picked.name.isNotEmpty ? picked.name : 'payment_proof.jpg', bytes: bytes));
                       }
                     },
                     icon: const Icon(Icons.photo_camera_outlined),
                     label: Text(proofFile != null
-                        ? 'Screenshot Selected: ${proofFile!.path.split(Platform.pathSeparator).last}'
+                        ? 'Screenshot Selected: ${proofFile!.name}'
                         : 'Upload Payment Screenshot (Recommended)'),
                   ),
                   const SizedBox(height: 14),
