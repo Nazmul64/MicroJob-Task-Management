@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/api_client.dart';
+import '../widgets/remote_image.dart';
 import 'task_detail_screen.dart';
 
 class TasksScreen extends StatefulWidget {
@@ -81,6 +82,7 @@ class _TasksScreenState extends State<TasksScreen> {
       final query = params.isEmpty ? '' : '?${params.join('&')}';
       final res = await ApiClient.get('/tasks$query');
       final slots = (res['slot_summary'] as Map<String, dynamic>?) ?? {};
+      if (!mounted) return;
       setState(() {
         _tasks = (res['tasks'] as List?) ?? [];
         _slots = slots;
@@ -92,7 +94,7 @@ class _TasksScreenState extends State<TasksScreen> {
         _unlockRemainingSeconds = 0;
       }
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -184,6 +186,17 @@ class _TasksScreenState extends State<TasksScreen> {
     );
   }
 
+  String _timeLeftLabel(String? iso) {
+    if (iso == null || iso.isEmpty) return 'Open';
+    try {
+      final dt = DateTime.parse(iso);
+      final diff = dt.difference(DateTime.now()).inDays;
+      return '${diff < 1 ? 1 : diff} days';
+    } catch (_) {
+      return 'Open';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
@@ -191,78 +204,125 @@ class _TasksScreenState extends State<TasksScreen> {
 
     final hasSub = _slots['has_active_subscription'] == true;
     final freeRemaining = (_slots['free_trial_remaining'] as int?) ?? 0;
+    final activeFilters = (_selectedCategoryId != null ? 1 : 0) + (_selectedLocation != 'anywhere' ? 1 : 0);
 
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.all(14),
         children: [
-          // Slot / Free Trial Banner
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: hasSub ? Colors.indigo.shade50 : (freeRemaining > 0 ? Colors.blue.shade50 : Colors.amber.shade50),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              hasSub
-                  ? "Today's Remaining Task Slots: ${_slots['remaining_today']} / ${_slots['daily_limit']} • Available Jobs: ${_tasks.length}"
-                  : (freeRemaining > 0
-                      ? 'Free Trial: $freeRemaining of 3 free tasks left (buy a package to unlock withdrawals)'
-                      : 'Free trial used (3/3). Activate a subscription package to continue working.'),
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                color: hasSub ? Colors.indigo.shade900 : Colors.blue.shade900,
-              ),
-            ),
+          // Header + 3 KPI Pills (Exact Website Style)
+          const Text(
+            'OPPORTUNITIES',
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF94A3B8), letterSpacing: 1.0),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Available jobs',
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
           ),
           const SizedBox(height: 10),
-
-          // Category + Location Filter Bar
           Row(
             children: [
+              Expanded(child: _kpiPill('💼', 'JOBS', '${_tasks.length}', const Color(0xFF059669))),
+              const SizedBox(width: 8),
               Expanded(
-                child: DropdownButtonFormField<int?>(
-                  initialValue: _selectedCategoryId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Category',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  ),
-                  items: [
-                    const DropdownMenuItem<int?>(value: null, child: Text('All Categories', overflow: TextOverflow.ellipsis)),
-                    ..._categories.map((raw) {
-                      final c = raw as Map<String, dynamic>;
-                      return DropdownMenuItem<int?>(
-                        value: c['id'] as int,
-                        child: Text(c['name'].toString(), overflow: TextOverflow.ellipsis),
-                      );
-                    }),
-                  ],
-                  onChanged: (v) {
-                    setState(() => _selectedCategoryId = v);
-                    _load();
-                  },
+                child: _kpiPill(
+                  '⚡',
+                  hasSub ? 'SLOTS LEFT' : 'FREE LEFT',
+                  hasSub ? '${_slots['remaining_today']}/${_slots['daily_limit']}' : '$freeRemaining/3',
+                  const Color(0xFF0F172A),
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 10)),
-                  onPressed: _pickLocationModal,
-                  icon: const Icon(Icons.location_on_outlined, size: 18),
-                  label: Text(
-                    _selectedLocation == 'anywhere' ? 'Anywhere' : _selectedLocation,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ),
+              Expanded(child: _kpiPill('🎛️', 'FILTERS', activeFilters > 0 ? '$activeFilters Active' : 'None', const Color(0xFF4F46E5))),
             ],
           ),
+          const SizedBox(height: 10),
+
+          // Free Trial Info Banner
+          if (!hasSub)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: freeRemaining > 0 ? const Color(0xFFEEF2FF) : const Color(0xFFFFFBEB),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: freeRemaining > 0 ? const Color(0xFFC7D2FE) : const Color(0xFFFDE68A)),
+              ),
+              child: Text(
+                freeRemaining > 0
+                    ? 'Free Trial Mode: You have $freeRemaining of 3 free tasks left. Buy a package to unlock withdrawals.'
+                    : 'Free trial used (3/3). Purchase a subscription package to continue working.',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: freeRemaining > 0 ? const Color(0xFF312E81) : const Color(0xFF78350F),
+                ),
+              ),
+            ),
+          const SizedBox(height: 10),
+
+          // Category & Location Filter Card (Exact Website Style)
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<int?>(
+                    initialValue: _selectedCategoryId,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.filter_alt_outlined, size: 17),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+                    ),
+                    items: [
+                      const DropdownMenuItem<int?>(value: null, child: Text('All Categories', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13))),
+                      ..._categories.map((raw) {
+                        final c = raw as Map<String, dynamic>;
+                        return DropdownMenuItem<int?>(
+                          value: c['id'] as int,
+                          child: Text(c['name'].toString(), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                        );
+                      }),
+                    ],
+                    onChanged: (v) {
+                      setState(() => _selectedCategoryId = v);
+                      _load();
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    onPressed: _pickLocationModal,
+                    icon: const Icon(Icons.location_on_outlined, size: 17, color: Color(0xFFE11D48)),
+                    label: Text(
+                      _selectedLocation == 'anywhere' ? 'Anywhere' : _selectedLocation,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 12),
+
+          const Padding(
+            padding: EdgeInsets.only(left: 2, bottom: 6),
+            child: Text('Latest Jobs', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF64748B))),
+          ),
 
           if (_slots['is_cooldown_locked'] == true)
             Container(
@@ -279,10 +339,7 @@ class _TasksScreenState extends State<TasksScreen> {
                 children: [
                   const Icon(Icons.lock_clock, size: 48, color: Colors.amberAccent),
                   const SizedBox(height: 12),
-                  const Text(
-                    'DAILY TASK QUOTA COMPLETED',
-                    style: TextStyle(color: Colors.indigoAccent, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2),
-                  ),
+                  const Text('DAILY TASK QUOTA COMPLETED', style: TextStyle(color: Colors.indigoAccent, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
                   const SizedBox(height: 6),
                   Text(
                     'All ${_slots['daily_limit']}/${_slots['daily_limit']} tasks completed for this cycle!',
@@ -340,103 +397,176 @@ class _TasksScreenState extends State<TasksScreen> {
               ),
             )
           else if (_tasks.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: Text('No available jobs match your filter right now.')),
-            ),
-          ..._tasks.map((raw) {
-            final t = raw as Map<String, dynamic>;
-            final submittedToday = t['submitted_today'] == true;
-            final limit = (t['worker_limit'] as int?) ?? 100;
-            final done = (t['completed_count'] as int?) ?? 0;
-            final left = (t['slots_left'] as int?) ?? (limit - done).clamp(0, limit);
-            final pct = limit > 0 ? (done / limit).clamp(0.0, 1.0) : 0.0;
-            final subCat = t['subcategory_name'] as String?;
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(child: Text('No available jobs match your filter right now.', style: TextStyle(color: Color(0xFF64748B)))),
+              ),
+            )
+          else
+            ..._tasks.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final t = entry.value as Map<String, dynamic>;
+              final isFeatured = idx < 3;
+              final limit = (t['worker_limit'] as int?) ?? 100;
+              final done = (t['completed_count'] as int?) ?? 0;
+              final left = (t['slots_left'] as int?) ?? (limit - done).clamp(0, limit);
+              final pct = limit > 0 ? (done / limit).clamp(0.0, 1.0) : 0.0;
+              final subCat = t['subcategory_name'] as String?;
+              final posterName = t['poster_name']?.toString() ?? 'Admin';
+              final posterAvatar = t['poster_avatar_url'] as String?;
+              final roleLabel = t['posted_by_role'] == 'client' ? 'Client' : 'Verified';
+              final locLabel = t['location_type'] == 'specific' ? 'Specific Countries' : 'International';
 
-            return Card(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: submittedToday
-                    ? null
-                    : () async {
-                        await Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => TaskDetailScreen(task: t)),
-                        );
-                        _load();
-                      },
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              t['title'] ?? '',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(
+                  color: isFeatured ? const Color(0xFFECFDF5) : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: isFeatured ? const Color(0xFFA7F3D0) : const Color(0xFFE2E8F0)),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => TaskDetailScreen(task: t, isFreeTrial: !hasSub),
+                      ),
+                    );
+                    _load();
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (isFeatured)
+                              Container(
+                                width: 24,
+                                height: 24,
+                                margin: const EdgeInsets.only(right: 8, top: 1),
+                                decoration: BoxDecoration(color: const Color(0xFF059669), borderRadius: BorderRadius.circular(6)),
+                                alignment: Alignment.center,
+                                child: const Text('⚡', style: TextStyle(fontSize: 12)),
+                              ),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    t['title'] ?? '',
+                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Color(0xFF0F172A)),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '📁 ${t['category'] ?? 'General'}${subCat != null && subCat.isNotEmpty ? ' / $subCat' : ''}',
+                                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade50,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.green.shade200),
-                            ),
-                            child: Column(
+                            const SizedBox(width: 8),
+                            Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text(
-                                  'Payment',
-                                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: Colors.green.shade800),
-                                ),
+                                const Text('PAYMENT', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Color(0xFF94A3B8))),
                                 Text(
                                   '৳${((t['reward_amount'] as num?) ?? 0).toStringAsFixed(2)}',
-                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.green.shade700),
+                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF059669)),
                                 ),
+                                const Text('per task', style: TextStyle(fontSize: 9, color: Color(0xFF94A3B8))),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${t['category'] ?? 'Task'}${subCat != null && subCat.isNotEmpty ? ' / $subCat' : ''} • ${t['location_type'] == 'specific' ? 'Specific Countries' : 'International'}',
-                        style: const TextStyle(fontSize: 12, color: Colors.grey),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Text('$done/$limit', style: const TextStyle(fontSize: 11, color: Colors.grey)),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: LinearProgressIndicator(
-                              value: pct,
-                              minHeight: 6,
-                              borderRadius: BorderRadius.circular(4),
-                              color: Colors.green,
-                              backgroundColor: Colors.grey.shade200,
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            if (posterAvatar != null && posterAvatar.isNotEmpty)
+                              ClipOval(
+                                child: RemoteImage(
+                                  posterAvatar,
+                                  width: 24,
+                                  height: 24,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => CircleAvatar(
+                                    radius: 12,
+                                    backgroundColor: const Color(0xFFE0E7FF),
+                                    child: Text(posterName[0].toUpperCase(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF3730A3))),
+                                  ),
+                                ),
+                              )
+                            else
+                              CircleAvatar(
+                                radius: 12,
+                                backgroundColor: const Color(0xFFE0E7FF),
+                                child: Text(posterName[0].toUpperCase(), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF3730A3))),
+                              ),
+                            const SizedBox(width: 6),
+                            Text(posterName, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+                            const SizedBox(width: 4),
+                            Text('★ $roleLabel', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFFD97706))),
+                            const Spacer(),
+                            Text('Time Left: ${_timeLeftLabel(t['expiration_date'] as String?)}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF475569))),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Text('📍 $locLabel', style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                            const Spacer(),
+                            Text('$left left', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF334155))),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Text('$done/$limit', style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8), fontFamily: 'monospace')),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(99),
+                                child: LinearProgressIndicator(
+                                  value: pct,
+                                  minHeight: 5,
+                                  color: const Color(0xFF10B981),
+                                  backgroundColor: const Color(0xFFE2E8F0),
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            submittedToday ? 'Done ✓' : '$left left',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: submittedToday ? Colors.green : Colors.indigo),
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          }),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
+  Widget _kpiPill(String emoji, String label, String value, Color valColor) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$emoji $label', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFF94A3B8)), maxLines: 1, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 2),
+          Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: valColor), maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
       ),
     );
