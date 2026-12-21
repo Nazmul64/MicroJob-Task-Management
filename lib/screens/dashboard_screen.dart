@@ -24,6 +24,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   Map<String, dynamic>? _data;
   List<dynamic> _sliders = [];
+  List<dynamic> _notices = [];
   final PageController _sliderCtrl = PageController();
   Timer? _sliderTimer;
   int _sliderPage = 0;
@@ -67,10 +68,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final results = await Future.wait([
         ApiClient.get('/dashboard'),
         ApiClient.get('/sliders', withAuth: false).catchError((_) => <String, dynamic>{'sliders': []}),
+        ApiClient.get('/notices', withAuth: false).catchError((_) => <String, dynamic>{'notices': []}),
       ]);
       setState(() {
         _data = results[0];
         _sliders = (results[1]['sliders'] as List?) ?? [];
+        _notices = (results[2]['notices'] as List?) ?? [];
         _sliderPage = 0;
       });
       _startAutoSlide();
@@ -206,6 +209,68 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 14),
+          ],
+
+          // Dynamic Notice Board (Synced from Admin Panel)
+          if (_notices.isNotEmpty) ...[
+            ..._notices.map((raw) {
+              final n = raw as Map<String, dynamic>;
+              final type = n['type']?.toString() ?? 'info';
+              final bg = type == 'urgent'
+                  ? Colors.red.shade50
+                  : (type == 'warning'
+                      ? Colors.amber.shade50
+                      : (type == 'success' ? Colors.green.shade50 : Colors.lightBlue.shade50));
+              final border = type == 'urgent'
+                  ? Colors.red.shade200
+                  : (type == 'warning'
+                      ? Colors.amber.shade300
+                      : (type == 'success' ? Colors.green.shade200 : Colors.lightBlue.shade200));
+              final accent = type == 'urgent'
+                  ? Colors.red.shade700
+                  : (type == 'warning'
+                      ? Colors.amber.shade900
+                      : (type == 'success' ? Colors.green.shade800 : Colors.blue.shade800));
+              final icon = type == 'urgent'
+                  ? Icons.campaign_rounded
+                  : (type == 'warning'
+                      ? Icons.warning_amber_rounded
+                      : (type == 'success' ? Icons.check_circle_outline : Icons.notifications_active_outlined));
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: border),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(icon, color: accent, size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            n['title']?.toString() ?? 'Notice',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: accent),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            n['body']?.toString() ?? '',
+                            style: const TextStyle(fontSize: 12, color: Colors.black87, height: 1.35),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+            const SizedBox(height: 4),
           ],
 
           // User Greeting + Subscription / Free Trial Banner
