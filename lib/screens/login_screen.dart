@@ -15,8 +15,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailCtrl = TextEditingController(text: 'user@gmail.com');
-  final _passCtrl = TextEditingController(text: 'user1234');
+  final _emailCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
   bool _submitting = false;
 
   Future<void> _submit() async {
@@ -139,17 +139,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Enter your email or phone number to continue',
+                    'Enter your email to continue',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
                   ),
                   const SizedBox(height: 24),
-                  const Text('EMAIL OR PHONE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF475569), letterSpacing: 0.5)),
+                  const Text('EMAIL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF475569), letterSpacing: 0.5)),
                   const SizedBox(height: 6),
                   TextField(
                     controller: _emailCtrl,
+                    keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
-                      hintText: 'name@example.com or 017XXXXXXXX',
+                      hintText: 'Enter your email',
                       filled: true,
                       fillColor: const Color(0xFFF8FAFC),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),

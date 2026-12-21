@@ -615,41 +615,79 @@ class _ClientJobWizardScreenState extends State<_ClientJobWizardScreen> {
     );
   }
 
+  Widget _wizardLabel(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF334155))),
+      );
+
+  InputDecoration _wizardInput(String hint) => InputDecoration(
+        hintText: hint,
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF059669), width: 1.5)),
+      );
+
   Widget _buildDetailsStep() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('Job Details & Proof Requirements', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 12),
-        TextField(controller: _titleCtrl, decoration: const InputDecoration(labelText: 'Job Title *', border: OutlineInputBorder(), fillColor: Colors.white, filled: true)),
-        const SizedBox(height: 12),
-        TextField(controller: _urlCtrl, decoration: const InputDecoration(labelText: 'Target URL (Website / YouTube / Facebook)', border: OutlineInputBorder(), fillColor: Colors.white, filled: true)),
-        const SizedBox(height: 12),
-        TextField(controller: _descCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Description *', border: OutlineInputBorder(), fillColor: Colors.white, filled: true)),
-        const SizedBox(height: 12),
-        TextField(controller: _instCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Step-by-Step Instructions *', border: OutlineInputBorder(), fillColor: Colors.white, filled: true)),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            SizedBox(
-              width: 130,
-              child: DropdownButtonFormField<String>(
-                initialValue: _proofType,
-                decoration: const InputDecoration(labelText: 'Proof Type', border: OutlineInputBorder(), fillColor: Colors.white, filled: true),
-                items: const [
-                  DropdownMenuItem(value: 'screenshot', child: Text('Screenshot')),
-                  DropdownMenuItem(value: 'text', child: Text('Text')),
-                ],
-                onChanged: (v) => setState(() => _proofType = v ?? 'screenshot'),
-              ),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Job Details & Proof Requirements', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+          const SizedBox(height: 2),
+          const Text('Provide clear instructions and proof requirements.', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+          const SizedBox(height: 16),
+          _wizardLabel('Job Title *'),
+          TextField(controller: _titleCtrl, decoration: _wizardInput('Enter job title')),
+          const SizedBox(height: 12),
+          _wizardLabel('Target URL (Website / YouTube / Facebook Link)'),
+          TextField(controller: _urlCtrl, keyboardType: TextInputType.url, decoration: _wizardInput('https://')),
+          const SizedBox(height: 12),
+          _wizardLabel('Description *'),
+          TextField(controller: _descCtrl, maxLines: 3, decoration: _wizardInput('Describe what the job is about')),
+          const SizedBox(height: 12),
+          _wizardLabel('Step-by-Step Instructions *'),
+          TextField(controller: _instCtrl, maxLines: 3, decoration: _wizardInput('Write clear step-by-step instructions')),
+          const SizedBox(height: 14),
+          _wizardLabel('Proof Requirements *'),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(controller: _proofLabelCtrl, decoration: const InputDecoration(labelText: 'Proof Instruction', border: OutlineInputBorder(), fillColor: Colors.white, filled: true)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: _proofType,
+                  isExpanded: true,
+                  decoration: _wizardInput('Select proof type').copyWith(labelText: 'Proof Type'),
+                  items: const [
+                    DropdownMenuItem(value: 'screenshot', child: Text('Screenshot', overflow: TextOverflow.ellipsis)),
+                    DropdownMenuItem(value: 'text', child: Text('Text', overflow: TextOverflow.ellipsis)),
+                  ],
+                  onChanged: (v) => setState(() => _proofType = v ?? 'screenshot'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _proofLabelCtrl,
+                  decoration: _wizardInput('Homepage / Completion screenshot').copyWith(labelText: 'Proof Instruction'),
+                ),
+              ],
             ),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 

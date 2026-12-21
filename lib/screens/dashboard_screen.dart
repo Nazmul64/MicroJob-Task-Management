@@ -153,13 +153,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Clean Image-Only Slider (Zero Text Overlay)
+          // Clean Image-Only Slider (Zero Empty Padding)
           if (_sliders.isNotEmpty) ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: SizedBox(
-                height: 155,
+              child: AspectRatio(
+                aspectRatio: 2.75,
                 child: Stack(
+                  fit: StackFit.expand,
                   children: [
                     PageView.builder(
                       controller: _sliderCtrl,
@@ -178,15 +179,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     await launchUrl(uri, mode: LaunchMode.externalApplication);
                                   }
                                 },
-                          child: Container(
-                            color: const Color(0xFF0F172A),
-                            alignment: Alignment.center,
-                            child: RemoteImage(
-                              url,
-                              fit: BoxFit.contain,
-                              width: double.infinity,
-                              errorBuilder: (_, _, _) => Container(color: const Color(0xFF0F172A)),
-                            ),
+                          child: RemoteImage(
+                            url,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            height: double.infinity,
+                            errorBuilder: (_, _, _) => Container(color: const Color(0xFF0F172A)),
                           ),
                         );
                       },

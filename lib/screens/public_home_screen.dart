@@ -163,13 +163,14 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
                   child: ListView(
                     padding: const EdgeInsets.all(14),
                     children: [
-                      // Dynamic Image-Only Slider from Live Server
+                      // Dynamic Image-Only Slider from Live Server (Zero Empty Padding)
                       if (_sliders.isNotEmpty) ...[
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: SizedBox(
-                            height: 175,
+                          borderRadius: BorderRadius.circular(16),
+                          child: AspectRatio(
+                            aspectRatio: 2.75,
                             child: Stack(
+                              fit: StackFit.expand,
                               children: [
                                 PageView.builder(
                                   controller: _sliderCtrl,
@@ -188,15 +189,12 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
                                                 await launchUrl(uri, mode: LaunchMode.externalApplication);
                                               }
                                             },
-                                      child: Container(
-                                        color: const Color(0xFF0F172A),
-                                        alignment: Alignment.center,
-                                        child: RemoteImage(
-                                          url,
-                                          fit: BoxFit.contain,
-                                          width: double.infinity,
-                                          errorBuilder: (_, _, _) => Container(color: const Color(0xFF0F172A)),
-                                        ),
+                                      child: RemoteImage(
+                                        url,
+                                        fit: BoxFit.cover,
+                                        width: double.infinity,
+                                        height: double.infinity,
+                                        errorBuilder: (_, _, _) => Container(color: const Color(0xFF0F172A)),
                                       ),
                                     );
                                   },
