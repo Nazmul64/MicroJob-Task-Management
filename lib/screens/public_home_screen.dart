@@ -317,7 +317,6 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
                           final profitPct = ((p['profit_percentage'] as num?) ?? 0).toDouble();
                           final profitAmt = ((p['profit_amount'] as num?) ?? 0).toDouble();
                           final totalReturn = ((p['total_return_amount'] as num?) ?? price).toDouble();
-                          final minWithdraw = ((p['min_withdrawal_bdt'] as num?) ?? 0).toDouble();
                           final features = (p['features'] as List?) ?? [];
 
                           return Card(
@@ -442,16 +441,6 @@ class _PublicHomeScreenState extends State<PublicHomeScreen> {
                                           Text('${p['daily_task_limit']} tasks/day', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
                                         ],
                                       ),
-                                      if (minWithdraw > 0) ...[
-                                        const SizedBox(height: 4),
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            const Text('Min Withdrawal', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                                            Text('৳${minWithdraw.toStringAsFixed(2)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
-                                          ],
-                                        ),
-                                      ],
                                       if (features.isNotEmpty) ...[
                                         const SizedBox(height: 8),
                                         ...features.map((f) => Padding(
