@@ -101,7 +101,6 @@ class _WalletScreenState extends State<WalletScreen> {
                     decoration: const InputDecoration(labelText: 'Payment Method (bKash / Binance / TRC20)', border: OutlineInputBorder()),
                     items: depositMethods.map((raw) {
                       final m = raw as Map<String, dynamic>;
-                      final mc = (m['currency'] ?? 'BDT').toString();
                       final imgUrl = m['image_url']?.toString() ?? '';
                       return DropdownMenuItem<int>(
                         value: m['id'] as int,
@@ -111,7 +110,7 @@ class _WalletScreenState extends State<WalletScreen> {
                               RemoteImage(imgUrl, width: 22, height: 22, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
                               const SizedBox(width: 8),
                             ],
-                            Flexible(child: Text('${m['name']} [$mc]', overflow: TextOverflow.ellipsis)),
+                            Flexible(child: Text(m['name']?.toString() ?? '', overflow: TextOverflow.ellipsis)),
                           ],
                         ),
                       );
@@ -295,7 +294,6 @@ class _WalletScreenState extends State<WalletScreen> {
                     decoration: const InputDecoration(labelText: 'Withdrawal Method (bKash / Binance / TRC20)', border: OutlineInputBorder()),
                     items: withdrawMethods.map((raw) {
                       final m = raw as Map<String, dynamic>;
-                      final mc = (m['currency'] ?? 'BDT').toString();
                       final imgUrl = m['image_url']?.toString() ?? '';
                       return DropdownMenuItem<int>(
                         value: m['id'] as int,
@@ -305,7 +303,7 @@ class _WalletScreenState extends State<WalletScreen> {
                               RemoteImage(imgUrl, width: 22, height: 22, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
                               const SizedBox(width: 8),
                             ],
-                            Flexible(child: Text('${m['name']} [$mc] (${m['withdrawal_commission_percent']}% Fee)', overflow: TextOverflow.ellipsis)),
+                            Flexible(child: Text(m['name']?.toString() ?? '', overflow: TextOverflow.ellipsis)),
                           ],
                         ),
                       );
