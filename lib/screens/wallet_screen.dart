@@ -500,8 +500,36 @@ class _WalletScreenState extends State<WalletScreen> {
             ...deposits.take(10).map((raw) {
               final dep = raw as Map<String, dynamic>;
               final isUsdt = dep['currency']?.toString() == 'USDT';
+              final proofUrl = dep['proof_url']?.toString() ?? '';
               return Card(
                 child: ListTile(
+                  leading: proofUrl.isNotEmpty
+                      ? GestureDetector(
+                          onTap: () => showDialog(
+                            context: context,
+                            builder: (_) => Dialog(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  AppBar(
+                                    title: const Text('Deposit Screenshot', style: TextStyle(fontSize: 15)),
+                                    automaticallyImplyLeading: false,
+                                    actions: [IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context))],
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.all(10),
+                                    child: RemoteImage(proofUrl, height: 340, fit: BoxFit.contain),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: RemoteImage(proofUrl, width: 44, height: 44, fit: BoxFit.cover),
+                          ),
+                        )
+                      : null,
                   title: Text('${dep['payment_method_name']} • ${isUsdt ? '\$${dep['input_amount']} USDT' : '৳${dep['amount']}'}'),
                   subtitle: Text('${dep['deposit_code']} • TrxID: ${dep['transaction_id']}'),
                   trailing: Chip(label: Text(dep['status'].toString().toUpperCase(), style: const TextStyle(fontSize: 11))),
