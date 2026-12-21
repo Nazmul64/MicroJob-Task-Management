@@ -275,9 +275,9 @@ class _WalletScreenState extends State<WalletScreen> {
             final isUsdt = curr == 'USDT';
             final sym = isUsdt ? '\$' : '৳';
             final suffix = isUsdt ? ' USDT' : '';
-            final pct = ((method['withdrawal_commission_percent'] as num?) ?? 0).toDouble();
-            final minW = (method['min_withdrawal_amount'] as num?)?.toDouble();
-            final maxW = (method['max_withdrawal_amount'] as num?)?.toDouble();
+            final pct = double.tryParse(method['withdrawal_commission_percent']?.toString() ?? '') ?? 0.0;
+            final minW = double.tryParse(method['min_withdrawal_amount']?.toString() ?? '');
+            final maxW = double.tryParse(method['max_withdrawal_amount']?.toString() ?? '');
             final amt = double.tryParse(amountCtrl.text.trim()) ?? 0;
             final fee = (amt * pct) / 100;
             final net = (amt - fee).clamp(0, double.infinity);
@@ -438,7 +438,7 @@ class _WalletScreenState extends State<WalletScreen> {
                   Text('Available Wallet Balance ($curr)', style: const TextStyle(color: Colors.white70)),
                   const SizedBox(height: 6),
                   Text(
-                    d['available_balance_formatted']?.toString() ?? '৳${((d['available_balance'] as num?) ?? 0).toStringAsFixed(2)}',
+                    d['available_balance_formatted']?.toString() ?? '৳${(double.tryParse(d['available_balance']?.toString() ?? '') ?? 0).toStringAsFixed(2)}',
                     style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
