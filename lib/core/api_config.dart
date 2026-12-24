@@ -5,7 +5,7 @@ class ApiConfig {
   static const _baseUrlKey = 'api_base_url';
 
   /// Flip to `false` when building for live production server (`nexplayuk.com`).
-  static const bool useLocalMode = true;
+  static const bool useLocalMode = false;
 
   static const String productionBaseUrl = 'https://nexplayuk.com/api';
   static String get localBaseUrl =>
