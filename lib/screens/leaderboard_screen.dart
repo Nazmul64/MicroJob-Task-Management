@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/api_client.dart';
+import '../widgets/remote_image.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -51,13 +52,21 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SizedBox(width: 28, child: Text(badge, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15))),
-                  CircleAvatar(
-                    radius: 18,
-                    backgroundImage: (avatarUrl != null && avatarUrl.isNotEmpty) ? NetworkImage(avatarUrl) : null,
-                    child: (avatarUrl == null || avatarUrl.isEmpty)
-                        ? Text(name.isNotEmpty ? name[0].toUpperCase() : 'U')
-                        : null,
-                  ),
+                  if (avatarUrl != null && avatarUrl.isNotEmpty)
+                    ClipOval(
+                      child: RemoteImage(
+                        avatarUrl,
+                        width: 36,
+                        height: 36,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => CircleAvatar(radius: 18, child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'U')),
+                      ),
+                    )
+                  else
+                    CircleAvatar(
+                      radius: 18,
+                      child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'U'),
+                    ),
                 ],
               ),
               title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),

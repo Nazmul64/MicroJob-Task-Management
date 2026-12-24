@@ -303,14 +303,26 @@ class _ReferralScreenState extends State<ReferralScreen> {
           ),
           child: Column(
             children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: borderColor.withValues(alpha: 0.15),
-                backgroundImage: (avatarUrl != null && avatarUrl.isNotEmpty) ? NetworkImage(avatarUrl) : null,
-                child: (avatarUrl == null || avatarUrl.isEmpty)
-                    ? Text(name.isNotEmpty ? name[0].toUpperCase() : 'U', style: TextStyle(color: borderColor, fontWeight: FontWeight.bold))
-                    : null,
-              ),
+              if (avatarUrl != null && avatarUrl.isNotEmpty)
+                ClipOval(
+                  child: RemoteImage(
+                    avatarUrl,
+                    width: 44,
+                    height: 44,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => CircleAvatar(
+                      radius: 22,
+                      backgroundColor: borderColor.withValues(alpha: 0.15),
+                      child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'U', style: TextStyle(color: borderColor, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                )
+              else
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: borderColor.withValues(alpha: 0.15),
+                  child: Text(name.isNotEmpty ? name[0].toUpperCase() : 'U', style: TextStyle(color: borderColor, fontWeight: FontWeight.bold)),
+                ),
               const SizedBox(height: 4),
               Text(level == 0 ? 'YOU' : 'L$level', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: borderColor)),
               Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),

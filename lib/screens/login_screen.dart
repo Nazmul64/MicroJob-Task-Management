@@ -5,6 +5,7 @@ import '../providers/auth_provider.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/remote_image.dart';
 import 'forgot_password_screen.dart';
+import 'privacy_policy_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -209,6 +210,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen())),
+                      child: const Text(
+                        'Social Community & Workspace • Privacy Policy',
+                        style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B), decoration: TextDecoration.underline),
+                      ),
+                    ),
                   ),
                 ],
               ),

@@ -5,7 +5,8 @@ import '../widgets/remote_image.dart';
 import 'user_chat_screen.dart';
 
 class FriendsScreen extends StatefulWidget {
-  const FriendsScreen({super.key});
+  final bool embedded;
+  const FriendsScreen({super.key, this.embedded = false});
 
   @override
   State<FriendsScreen> createState() => _FriendsScreenState();
@@ -82,28 +83,25 @@ class _FriendsScreenState extends State<FriendsScreen> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Friends & Live Chat'),
-        bottom: TabBar(
-          controller: _tabCtrl,
-          isScrollable: true,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          indicatorColor: Colors.amberAccent,
-          tabs: [
-            Tab(text: 'Friends (${_friends.length})'),
-            Tab(text: 'Requests (${_incoming.length})'),
-            const Tab(text: 'Find People'),
-            Tab(text: 'Blocked (${_blocked.length})'),
-          ],
-        ),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : TabBarView(
-              controller: _tabCtrl,
-              children: [
+    final tabBar = TabBar(
+      controller: _tabCtrl,
+      isScrollable: true,
+      labelColor: widget.embedded ? const Color(0xFF0F172A) : Colors.white,
+      unselectedLabelColor: widget.embedded ? Colors.grey : Colors.white70,
+      indicatorColor: widget.embedded ? const Color(0xFF059669) : Colors.amberAccent,
+      tabs: [
+        Tab(text: 'Friends (${_friends.length})'),
+        Tab(text: 'Requests (${_incoming.length})'),
+        const Tab(text: 'Find People'),
+        Tab(text: 'Blocked (${_blocked.length})'),
+      ],
+    );
+
+    final content = _loading
+        ? const Center(child: CircularProgressIndicator())
+        : TabBarView(
+            controller: _tabCtrl,
+            children: [
                 // 1. Friends (Live Chat)
                 RefreshIndicator(
                   onRefresh: _load,
@@ -294,7 +292,23 @@ class _FriendsScreenState extends State<FriendsScreen> with SingleTickerProvider
                         ),
                 ),
               ],
-            ),
+            );
+
+    if (widget.embedded) {
+      return Column(
+        children: [
+          Material(color: Colors.white, elevation: 0.5, child: tabBar),
+          Expanded(child: content),
+        ],
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Friends & Live Chat'),
+        bottom: tabBar,
+      ),
+      body: content,
     );
   }
 }

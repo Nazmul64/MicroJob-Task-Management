@@ -338,7 +338,7 @@ class _PlansScreenState extends State<PlansScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text('Extra Profit (${profitPct.toStringAsFixed(0)}%)', style: TextStyle(color: Colors.green.shade900, fontWeight: FontWeight.w600, fontSize: 12)),
+                                  Text('Community Bonus (${profitPct.toStringAsFixed(0)}%)', style: TextStyle(color: Colors.green.shade900, fontWeight: FontWeight.w600, fontSize: 12)),
                                   Text('+৳${profitAmt.toStringAsFixed(0)}', style: TextStyle(color: Colors.green.shade800, fontWeight: FontWeight.bold, fontSize: 13)),
                                 ],
                               ),
@@ -346,7 +346,7 @@ class _PlansScreenState extends State<PlansScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text('Total Return (${p['duration_label']})', style: TextStyle(color: Colors.indigo.shade900, fontWeight: FontWeight.bold, fontSize: 12)),
+                                  Text('Total Member Benefit (${p['duration_label']})', style: TextStyle(color: Colors.indigo.shade900, fontWeight: FontWeight.bold, fontSize: 12)),
                                   Text('৳${totalReturn.toStringAsFixed(0)}', style: TextStyle(color: Colors.indigo.shade800, fontWeight: FontWeight.bold, fontSize: 14)),
                                 ],
                               ),

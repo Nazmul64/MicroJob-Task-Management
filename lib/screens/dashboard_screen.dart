@@ -273,17 +273,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           final avatarUrl = context.watch<AuthProvider>().user?['avatar_url'] as String?;
                           return Stack(
                             children: [
-                              CircleAvatar(
-                                radius: 24,
-                                backgroundColor: Colors.white24,
-                                backgroundImage: (avatarUrl != null && avatarUrl.isNotEmpty) ? NetworkImage(avatarUrl) : null,
-                                child: (avatarUrl == null || avatarUrl.isEmpty)
-                                    ? Text(
+                              if (avatarUrl != null && avatarUrl.isNotEmpty)
+                                ClipOval(
+                                  child: RemoteImage(
+                                    avatarUrl,
+                                    width: 48,
+                                    height: 48,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => CircleAvatar(
+                                      radius: 24,
+                                      backgroundColor: Colors.white24,
+                                      child: Text(
                                         (d['user_name']?.toString().isNotEmpty == true ? d['user_name'].toString()[0].toUpperCase() : 'U'),
                                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
-                                      )
-                                    : null,
-                              ),
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                CircleAvatar(
+                                  radius: 24,
+                                  backgroundColor: Colors.white24,
+                                  child: Text(
+                                    (d['user_name']?.toString().isNotEmpty == true ? d['user_name'].toString()[0].toUpperCase() : 'U'),
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+                                  ),
+                                ),
                               const Positioned(
                                 right: 0,
                                 bottom: 0,
@@ -313,7 +328,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 ),
                                 if (d['kyc_verified'] == true) ...[
                                   const SizedBox(width: 6),
-                                  const Icon(Icons.verified, color: Colors.lightBlueAccent, size: 22),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.lightBlueAccent.withValues(alpha: 0.2),
+                                      borderRadius: BorderRadius.circular(99),
+                                      border: Border.all(color: Colors.lightBlueAccent.withValues(alpha: 0.7)),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.verified, color: Colors.lightBlueAccent, size: 15),
+                                        SizedBox(width: 3),
+                                        Text('Verified', style: TextStyle(color: Colors.lightBlueAccent, fontSize: 11, fontWeight: FontWeight.bold)),
+                                      ],
+                                    ),
+                                  ),
                                 ],
                               ],
                             ),

@@ -9,6 +9,7 @@ import 'kyc_screen.dart';
 import 'leaderboard_screen.dart';
 import 'notifications_screen.dart';
 import 'plans_screen.dart';
+import 'privacy_policy_screen.dart';
 import 'profile_screen.dart';
 import 'referral_screen.dart';
 import 'social_feed_screen.dart';
@@ -26,44 +27,42 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
-  String? _walletInitialAction;
-  int _walletKeyCounter = 0;
 
   final _titles = const [
+    'Community Feed',
+    'Friends & Live Chat',
     'Dashboard',
-    'Subscription Packages',
     'Available Tasks',
-    'Referral & Commissions',
-    'Wallet Ledger',
+    'Subscriptions',
   ];
+
+  void _openWalletPage([String? action]) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Wallet Ledger')),
+          body: WalletScreen(initialAction: action),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final logoUrl = auth.appLogoUrl;
     final pages = [
+      const SocialFeedScreen(embedded: true),
+      const FriendsScreen(embedded: true),
       DashboardScreen(
-        onOpenDeposit: () => setState(() {
-          _walletInitialAction = 'deposit';
-          _walletKeyCounter++;
-          _index = 4;
-        }),
-        onOpenWithdraw: () => setState(() {
-          _walletInitialAction = 'withdraw';
-          _walletKeyCounter++;
-          _index = 4;
-        }),
-        onOpenTasks: () => setState(() => _index = 2),
-        onOpenPlans: () => setState(() => _index = 1),
+        onOpenDeposit: () => _openWalletPage('deposit'),
+        onOpenWithdraw: () => _openWalletPage('withdraw'),
+        onOpenTasks: () => setState(() => _index = 3),
+        onOpenPlans: () => setState(() => _index = 4),
       ),
-      const PlansScreen(),
       const TasksScreen(),
-      const ReferralScreen(embedded: true),
-      WalletScreen(
-        key: ValueKey('wallet_$_walletKeyCounter'),
-        initialAction: _walletInitialAction,
-        onActionConsumed: () => _walletInitialAction = null,
-      ),
+      const PlansScreen(),
     ];
 
     return Scaffold(
@@ -114,11 +113,11 @@ class _HomeShellState extends State<HomeShell> {
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
+          NavigationDestination(icon: Icon(Icons.forum_outlined), selectedIcon: Icon(Icons.forum), label: 'Feed'),
+          NavigationDestination(icon: Icon(Icons.people_alt_outlined), selectedIcon: Icon(Icons.people_alt), label: 'Friends'),
           NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Dashboard'),
-          NavigationDestination(icon: Icon(Icons.card_membership_outlined), selectedIcon: Icon(Icons.card_membership), label: 'Packages'),
           NavigationDestination(icon: Icon(Icons.assignment_outlined), selectedIcon: Icon(Icons.assignment), label: 'Tasks'),
-          NavigationDestination(icon: Icon(Icons.group_add_outlined), selectedIcon: Icon(Icons.group_add), label: 'Referral'),
-          NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Wallet'),
+          NavigationDestination(icon: Icon(Icons.card_membership_outlined), selectedIcon: Icon(Icons.card_membership), label: 'Subscription'),
         ],
       ),
     );
@@ -195,7 +194,22 @@ class _HomeShellState extends State<HomeShell> {
                     ),
                     if (auth.isKycVerified) ...[
                       const SizedBox(width: 6),
-                      const Icon(Icons.verified, color: Colors.lightBlueAccent, size: 19),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.lightBlueAccent.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(99),
+                          border: Border.all(color: Colors.lightBlueAccent.withValues(alpha: 0.7)),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.verified, color: Colors.lightBlueAccent, size: 14),
+                            SizedBox(width: 3),
+                            Text('Verified', style: TextStyle(color: Colors.lightBlueAccent, fontSize: 10, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -220,9 +234,11 @@ class _HomeShellState extends State<HomeShell> {
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
-                _drawerItem(Icons.dashboard_outlined, 'Dashboard', const Color(0xFF0F172A), selected: _index == 0, onTap: () => closeAnd(() => setState(() => _index = 0))),
-                _drawerItem(Icons.card_membership_outlined, 'Subscription Packages', const Color(0xFFD97706), selected: _index == 1, onTap: () => closeAnd(() => setState(() => _index = 1))),
-                _drawerItem(Icons.assignment_outlined, 'Available Jobs / Tasks', const Color(0xFF059669), selected: _index == 2, onTap: () => closeAnd(() => setState(() => _index = 2))),
+                _drawerItem(Icons.dashboard_outlined, 'Dashboard', const Color(0xFF0F172A), selected: _index == 2, onTap: () => closeAnd(() => setState(() => _index = 2))),
+                _drawerItem(Icons.forum_outlined, 'Community Feed (Posts)', const Color(0xFF2563EB), selected: _index == 0, onTap: () => closeAnd(() => setState(() => _index = 0))),
+                _drawerItem(Icons.people_alt_outlined, 'Friends & User Live Chat', const Color(0xFF059669), selected: _index == 1, onTap: () => closeAnd(() => setState(() => _index = 1))),
+                _drawerItem(Icons.card_membership_outlined, 'Subscription Packages', const Color(0xFFD97706), selected: _index == 4, onTap: () => closeAnd(() => setState(() => _index = 4))),
+                _drawerItem(Icons.assignment_outlined, 'Available Jobs / Tasks', const Color(0xFF059669), selected: _index == 3, onTap: () => closeAnd(() => setState(() => _index = 3))),
                 _drawerItem(
                   Icons.fact_check_outlined,
                   'My Submissions',
@@ -237,42 +253,27 @@ class _HomeShellState extends State<HomeShell> {
                         ),
                       )),
                 ),
-                _drawerItem(
-                  Icons.forum_outlined,
-                  'Community Feed (Posts)',
-                  const Color(0xFF2563EB),
-                  onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const SocialFeedScreen()))),
-                ),
-                _drawerItem(
-                  Icons.people_alt_outlined,
-                  'Friends & User Live Chat',
-                  const Color(0xFF059669),
-                  onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const FriendsScreen()))),
-                ),
                 const Divider(height: 16),
                 _drawerItem(
                   Icons.add_circle_outline,
                   'Deposit Funds',
                   const Color(0xFF059669),
-                  onTap: () => closeAnd(() => setState(() {
-                        _walletInitialAction = 'deposit';
-                        _walletKeyCounter++;
-                        _index = 4;
-                      })),
+                  onTap: () => closeAnd(() => _openWalletPage('deposit')),
                 ),
                 _drawerItem(
                   Icons.payments_outlined,
                   'Withdraw Funds',
                   const Color(0xFF0F172A),
-                  onTap: () => closeAnd(() => setState(() {
-                        _walletInitialAction = 'withdraw';
-                        _walletKeyCounter++;
-                        _index = 4;
-                      })),
+                  onTap: () => closeAnd(() => _openWalletPage('withdraw')),
                 ),
-                _drawerItem(Icons.account_balance_wallet_outlined, 'Wallet Ledger', const Color(0xFF0284C7), selected: _index == 4, onTap: () => closeAnd(() => setState(() => _index = 4))),
+                _drawerItem(Icons.account_balance_wallet_outlined, 'Wallet Ledger', const Color(0xFF0284C7), onTap: () => closeAnd(() => _openWalletPage())),
                 const Divider(height: 16),
-                _drawerItem(Icons.group_add_outlined, 'Referral & QR Code', const Color(0xFF6D28D9), selected: _index == 3, onTap: () => closeAnd(() => setState(() => _index = 3))),
+                _drawerItem(
+                  Icons.group_add_outlined,
+                  'Referral & QR Code',
+                  const Color(0xFF6D28D9),
+                  onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReferralScreen()))),
+                ),
                 _drawerItem(Icons.emoji_events_outlined, 'Leaderboard (Top 10)', const Color(0xFFD97706), onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const LeaderboardScreen())))),
                 _drawerItem(Icons.work_outline, 'Client Mode (Post Job)', const Color(0xFF059669), onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const ClientJobsScreen())))),
                 const Divider(height: 16),
@@ -284,6 +285,7 @@ class _HomeShellState extends State<HomeShell> {
                   onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const KycScreen()))),
                 ),
                 _drawerItem(Icons.support_agent, 'Support & Live Chat', const Color(0xFF0284C7), onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportScreen())))),
+                _drawerItem(Icons.privacy_tip_outlined, 'Privacy Policy & Safety', const Color(0xFF475569), onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen())))),
                 _drawerItem(Icons.notifications_outlined, 'Notifications', const Color(0xFF334155), onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())))),
               ],
             ),

@@ -120,6 +120,22 @@ class ApiClient {
     return decoded;
   }
 
+  static Future<Map<String, dynamic>> put(
+    String path,
+    Map<String, dynamic> body, {
+    bool withAuth = true,
+  }) async {
+    final baseUrl = await ApiConfig.getBaseUrl();
+    final response = await _client.put(
+      Uri.parse('$baseUrl$path'),
+      headers: await _headers(withAuth: withAuth),
+      body: jsonEncode(body),
+    );
+    final decoded = _decode(response);
+    _getCache.clear();
+    return decoded;
+  }
+
   static Future<Map<String, dynamic>> delete(
     String path, {
     bool withAuth = true,
