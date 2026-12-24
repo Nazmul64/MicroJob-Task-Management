@@ -4,12 +4,14 @@ import '../providers/auth_provider.dart';
 import '../widgets/remote_image.dart';
 import 'client_jobs_screen.dart';
 import 'dashboard_screen.dart';
+import 'friends_screen.dart';
 import 'kyc_screen.dart';
 import 'leaderboard_screen.dart';
 import 'notifications_screen.dart';
 import 'plans_screen.dart';
 import 'profile_screen.dart';
 import 'referral_screen.dart';
+import 'social_feed_screen.dart';
 import 'submissions_screen.dart';
 import 'support_screen.dart';
 import 'tasks_screen.dart';
@@ -79,6 +81,14 @@ class _HomeShellState extends State<HomeShell> {
                 overflow: TextOverflow.ellipsis,
               ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.forum_outlined),
+            tooltip: 'Community Feed & Chat',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SocialFeedScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
             tooltip: 'Notifications',
@@ -226,6 +236,18 @@ class _HomeShellState extends State<HomeShell> {
                           ),
                         ),
                       )),
+                ),
+                _drawerItem(
+                  Icons.forum_outlined,
+                  'Community Feed (Posts)',
+                  const Color(0xFF2563EB),
+                  onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const SocialFeedScreen()))),
+                ),
+                _drawerItem(
+                  Icons.people_alt_outlined,
+                  'Friends & User Live Chat',
+                  const Color(0xFF059669),
+                  onTap: () => closeAnd(() => Navigator.push(context, MaterialPageRoute(builder: (_) => const FriendsScreen()))),
                 ),
                 const Divider(height: 16),
                 _drawerItem(

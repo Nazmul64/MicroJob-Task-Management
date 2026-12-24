@@ -120,6 +120,20 @@ class ApiClient {
     return decoded;
   }
 
+  static Future<Map<String, dynamic>> delete(
+    String path, {
+    bool withAuth = true,
+  }) async {
+    final baseUrl = await ApiConfig.getBaseUrl();
+    final response = await _client.delete(
+      Uri.parse('$baseUrl$path'),
+      headers: await _headers(withAuth: withAuth),
+    );
+    final decoded = _decode(response);
+    _getCache.clear();
+    return decoded;
+  }
+
   static Future<Map<String, dynamic>> postMultipart(
     String path, {
     Map<String, String>? fields,
