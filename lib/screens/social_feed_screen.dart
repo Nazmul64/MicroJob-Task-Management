@@ -840,7 +840,12 @@ class _SocialFeedScreenState extends State<SocialFeedScreen> {
                           ],
                         ],
                       ),
-                      subtitle: Text('${post['created_human'] ?? ''} • 🌐', style: const TextStyle(fontSize: 11)),
+                      subtitle: Row(
+                        children: [
+                          Text('${post['created_human'] ?? ''} • ', style: const TextStyle(fontSize: 11)),
+                          const Icon(Icons.public, size: 12, color: Colors.grey),
+                        ],
+                      ),
                       trailing: PopupMenuButton<String>(
                         onSelected: (v) {
                           if (v == 'edit') _editPostDialog(post);
@@ -901,10 +906,19 @@ class _SocialFeedScreenState extends State<SocialFeedScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            ((post['likes_count'] as int?) ?? 0) > 0 ? '👍❤️ ${post['likes_count']}' : '',
-                            style: const TextStyle(fontSize: 12, color: Colors.black54),
-                          ),
+                          if (((post['likes_count'] as int?) ?? 0) > 0)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const CircleAvatar(radius: 8, backgroundColor: Color(0xFF1877F2), child: Icon(Icons.thumb_up, size: 10, color: Colors.white)),
+                                const SizedBox(width: 2),
+                                const CircleAvatar(radius: 8, backgroundColor: Color(0xFFE11D48), child: Icon(Icons.favorite, size: 10, color: Colors.white)),
+                                const SizedBox(width: 5),
+                                Text('${post['likes_count']}', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                              ],
+                            )
+                          else
+                            const SizedBox.shrink(),
                           Text(
                             '${post['comments_count'] ?? 0} comments • ${post['shares_count'] ?? 0} shares',
                             style: const TextStyle(fontSize: 12, color: Colors.black54),
